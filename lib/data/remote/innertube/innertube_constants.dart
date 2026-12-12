@@ -49,6 +49,17 @@ abstract final class Innertube {
   /// Visitor ids are treated as valid for 30 days.
   static const Duration visitorIdLifetime = Duration(days: 30);
 
+  /// Remote dynamic player client config URL so YouTube client rotations can
+  /// be shipped via config without requiring an app binary update.
+  static const String playerClientsConfigUrl =
+      'https://raw.githubusercontent.com/MohammedNihadv/Euphony/main/config/player_clients.json';
+
+  /// Refresh interval for cached remote player client profiles.
+  static const Duration playerClientConfigLifetime = Duration(hours: 12);
+
+  /// Minimum interval between forced config refreshes triggered by failures.
+  static const Duration playerClientConfigRetryCooldown = Duration(minutes: 5);
+
   // Endpoints.
   static const String browse = 'browse';
   static const String search = 'search';

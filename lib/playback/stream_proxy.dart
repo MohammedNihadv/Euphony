@@ -57,10 +57,13 @@ class StreamProxy {
     return proxy;
   }
 
-  /// Registers [remoteUrl] and returns the local URL ExoPlayer should play.
+  /// Registers [remoteUrl] and returns the local URL the player should open.
   String localUrlFor(String remoteUrl) {
     final id = (_counter++).toString();
     _urls[id] = remoteUrl;
+    if (_urls.length > 100) {
+      _urls.remove(_urls.keys.first);
+    }
     return 'http://127.0.0.1:$port/$id';
   }
 
@@ -127,28 +130,50 @@ class StreamProxy {
       return;
     }
 
+    final isHead = request.method.toUpperCase() == 'HEAD';
+
     // Cap the upstream fetch to a chunk googlevideo will actually serve.
-    var end = start + _chunkSize - 1;
-    if (requestedEnd != null && requestedEnd < end) end = requestedEnd;
+    var end = isHead ? 0 : (start + _chunkSize - 1);
+    if (!isHead && requestedEnd != null && requestedEnd < end) end = requestedEnd;
     if (total != null && total > 0 && end > total - 1) end = total - 1;
 
     final upstream = await _client.getUrl(uri);
     upstream.headers.set(HttpHeaders.rangeHeader, 'bytes=$start-$end');
     upstream.headers.set(
       HttpHeaders.userAgentHeader,
-      // Use Android YouTube app UA — matches the Innertube ANDROID client we
-      // use to resolve the stream URL, so the same throttling rules apply.
       'com.google.android.youtube/19.09.37 (Linux; U; Android 11) gzip',
     );
     final response = await upstream.close();
 
-    // Relay status (206) and the byte-range headers ExoPlayer needs to page on.
-    request.response.statusCode = response.statusCode;
     void copy(String name) {
       final v = response.headers.value(name);
       if (v != null) request.response.headers.set(name, v);
     }
 
+    if (isHead) {
+      await response.drain<void>();
+      request.response.statusCode = response.statusCode == HttpStatus.partialContent
+          ? HttpStatus.ok
+          : response.statusCode;
+      copy(HttpHeaders.contentTypeHeader);
+      final cr = response.headers.value(HttpHeaders.contentRangeHeader);
+      final parsedTotal = total ??
+          (cr != null
+              ? int.tryParse(RegExp(r'/(\d+)').firstMatch(cr)?.group(1) ?? '')
+              : null);
+      if (parsedTotal != null && parsedTotal > 0) {
+        request.response.headers.set(
+          HttpHeaders.contentLengthHeader,
+          parsedTotal.toString(),
+        );
+      }
+      request.response.headers.set(HttpHeaders.acceptRangesHeader, 'bytes');
+      await request.response.close();
+      return;
+    }
+
+    // Relay status (206) and the byte-range headers ExoPlayer/libmpv need to page on.
+    request.response.statusCode = response.statusCode;
     copy(HttpHeaders.contentTypeHeader);
     copy(HttpHeaders.contentRangeHeader);
     copy(HttpHeaders.contentLengthHeader);

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -7,6 +8,7 @@ import '../../../core/log.dart';
 import '../../../core/result.dart';
 import '../../../core/retry.dart';
 import 'innertube_constants.dart';
+import 'player_client_config.dart';
 
 /// True on the web platform. Defined locally — the same way Flutter's
 /// `kIsWeb` is — so this file (and the fixture-capture tool that imports it)
@@ -55,6 +57,8 @@ class InnertubeClient {
   InnertubeClient({
     Dio? dio,
     VisitorIdStore? visitorIdStore,
+    PlayerClientConfigStore? playerClientConfigStore,
+    this.enableRemoteClientConfig = true,
     DateTime Function()? clock,
     this._language = 'en',
     this._region = 'US',
@@ -67,15 +71,21 @@ class InnertubeClient {
               ),
             ),
        _visitorIds = visitorIdStore ?? MemoryVisitorIdStore(),
+       _clientConfigs =
+           playerClientConfigStore ?? MemoryPlayerClientConfigStore(),
        _now = clock ?? DateTime.now;
 
   final Dio _dio;
   final VisitorIdStore _visitorIds;
+  final PlayerClientConfigStore _clientConfigs;
+  final bool enableRemoteClientConfig;
   final DateTime Function() _now;
   final String _language;
   final String _region;
   String? _visitorId;
   bool _initialised = false;
+  DateTime? _lastForcedConfigRefresh;
+  Future<bool>? _inFlightConfigRefresh;
 
   /// The `hl` code sent with every request.
   String get language => _language;
@@ -142,6 +152,7 @@ class InnertubeClient {
       _visitorId = stored;
       _initialised = true;
       _log.fine('reused stored visitor id');
+      _scheduleBackgroundConfigRefresh();
       return;
     }
 
@@ -154,11 +165,94 @@ class InnertubeClient {
       _log.warning('visitor id generation failed, using the fallback');
     }
     _initialised = true;
+    _scheduleBackgroundConfigRefresh();
+  }
+
+  List<PlayerClientProfile> get _activePlayerClients =>
+      _clientConfigs.read() ?? defaultPlayerClients;
+
+  void _scheduleBackgroundConfigRefresh() {
+    if (!enableRemoteClientConfig) return;
+    final last = _clientConfigs.lastFetchedAt();
+    if (last != null &&
+        _now().difference(last) < Innertube.playerClientConfigLifetime) {
+      return;
+    }
+    unawaited(refreshPlayerClients().catchError((_) => false));
+  }
+
+  /// Fetches the latest remote `player_clients.json` manifest and persists it
+  /// locally. Returns `true` if a valid config was loaded and saved.
+  Future<bool> refreshPlayerClients({bool force = false}) async {
+    if (!enableRemoteClientConfig) return false;
+    final now = _now();
+    if (force) {
+      final lastForced = _lastForcedConfigRefresh;
+      if (lastForced != null &&
+          now.difference(lastForced) <
+              Innertube.playerClientConfigRetryCooldown) {
+        return false;
+      }
+      _lastForcedConfigRefresh = now;
+    } else {
+      final last = _clientConfigs.lastFetchedAt();
+      if (last != null &&
+          now.difference(last) < Innertube.playerClientConfigLifetime) {
+        return false;
+      }
+    }
+
+    final inflight = _inFlightConfigRefresh;
+    if (inflight != null) return inflight;
+
+    final future = _doRefreshPlayerClients(now);
+    _inFlightConfigRefresh = future;
+    try {
+      return await future;
+    } finally {
+      _inFlightConfigRefresh = null;
+    }
+  }
+
+  Future<bool> _doRefreshPlayerClients(DateTime fetchedAt) async {
+    try {
+      final response = await _dio.get<dynamic>(
+        Innertube.playerClientsConfigUrl,
+        options: Options(
+          headers: const {'accept': 'application/json'},
+          sendTimeout: const Duration(seconds: 6),
+          receiveTimeout: const Duration(seconds: 6),
+          validateStatus: (_) => true,
+        ),
+      );
+      if ((response.statusCode ?? 0) != 200) return false;
+      final parsed = parsePlayerClientConfig(response.data);
+      if (parsed == null) return false;
+      await _clientConfigs.write(parsed, fetchedAt);
+      _log.info('updated remote player client config (${parsed.length} clients)');
+      return true;
+    } catch (e) {
+      _log.fine('remote player client config refresh skipped: $e');
+      return false;
+    }
+  }
+
+  /// Refreshes the visitor id if the current one is missing or the static
+  /// fallback (or rejected by the player endpoint).
+  Future<bool> _refreshVisitorId() async {
+    if (kIsWeb && Innertube.devProxy.isEmpty) return false;
+    final fresh = await _fetchVisitorIdFromApi();
+    if (fresh case Ok(:final value)) {
+      _visitorId = value;
+      await _visitorIds.write(value, _now().add(Innertube.visitorIdLifetime));
+      _log.info('refreshed visitor id via API');
+      return true;
+    }
+    return false;
   }
 
   /// Scrapes `VISITOR_DATA` out of the YouTube Music home page's `ytcfg.set`
-  /// call. Without it YouTube treats every request as a brand new session and
-  /// starts rate limiting.
+  /// call, falling back to the `/youtubei/v1/visitor_id` API if scraping fails.
   Future<Result<String>> _generateVisitorId() async {
     // A browser cannot fetch the page itself — the same-origin policy blocks
     // it. Behind the dev proxy the fetch goes through a plain socket, so the
@@ -166,11 +260,17 @@ class InnertubeClient {
     if (kIsWeb && Innertube.devProxy.isEmpty) {
       return const Ok(Innertube.fallbackVisitorId);
     }
-    return guard(() async {
+    final scraped = await guard(() async {
+      final getHeaders = <String, String>{
+        'user-agent': Innertube.userAgent,
+        'accept':
+            'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'cookie': 'CONSENT=YES+1',
+      };
       final response = await _dio.get<String>(
         Innertube.requestBase,
         options: Options(
-          headers: _headers,
+          headers: kIsWeb ? null : getHeaders,
           responseType: ResponseType.plain,
           sendTimeout: const Duration(seconds: 8),
           receiveTimeout: const Duration(seconds: 8),
@@ -186,6 +286,44 @@ class InnertubeClient {
       final visitorData = config['VISITOR_DATA'];
       if (visitorData is! String || visitorData.isEmpty) {
         throw const ParseFailure('ytcfg.VISITOR_DATA');
+      }
+      return visitorData;
+    }, onError: (error, stack) => Failure.network(cause: error));
+
+    if (scraped is Ok<String>) return scraped;
+    return _fetchVisitorIdFromApi();
+  }
+
+  Future<Result<String>> _fetchVisitorIdFromApi() async {
+    return guard(() async {
+      final url =
+          'https://www.youtube.com/youtubei/v1/visitor_id'
+          '${Innertube.fixedParams}';
+      final response = await _dio.post<dynamic>(
+        url,
+        data: {
+          'context': {
+            'client': {
+              'clientName': 'WEB',
+              'clientVersion': '2.20260708.00.00',
+              'hl': _language,
+              'gl': _region,
+            },
+          },
+        },
+        options: Options(
+          headers: const {'content-type': 'application/json'},
+          sendTimeout: const Duration(seconds: 8),
+          receiveTimeout: const Duration(seconds: 8),
+        ),
+      );
+      final data = response.data is String
+          ? json.decode(response.data as String) as Map<String, dynamic>
+          : response.data as Map<String, dynamic>;
+      final rc = data['responseContext'] as Map<String, dynamic>?;
+      final visitorData = rc?['visitorData'];
+      if (visitorData is! String || visitorData.isEmpty) {
+        throw const ParseFailure('visitor_id.visitorData');
       }
       return visitorData;
     }, onError: (error, stack) => Failure.network(cause: error));
@@ -283,47 +421,34 @@ class InnertubeClient {
 
   /// Fetches player metadata and streaming formats for [videoId].
   ///
-  /// Prefers the `ANDROID` client context because YouTube returns direct
-  /// (non-ciphered, unthrottled) stream URLs (such as itag 18) for mobile clients.
+  /// Walks the active [PlayerClientProfile] list (defaulting to built-in
+  /// `VISIONOS`, `IOS_PRODUCER`, `ANDROID_VR` or any newer list loaded from
+  /// `player_clients.json`). If every active client returns no playable URL,
+  /// refreshes `player_clients.json` from remote and retries newly discovered
+  /// profiles before falling back to `WEB_REMIX`.
   Future<Result<Map<String, dynamic>>> player(String videoId) async {
     await initialise();
 
-    // 1. Try modern ANDROID Client (returns direct itag 18 without PO Token / watch page rate limiting)
-    final androidRes = await _fetchPlayerWithClient(
+    final triedKeys = <String>{};
+    final firstPass = await _tryPlayerProfiles(
       videoId,
-      clientName: 'ANDROID',
-      clientVersion: '21.26.364',
-      apiKey: Innertube.apiKey,
-      userAgent:
-          'com.google.android.youtube/21.26.364 (Linux; U; Android 11) gzip',
-      androidSdkVersion: 30,
-      osName: 'Android',
-      osVersion: '11',
+      _activePlayerClients,
+      triedKeys: triedKeys,
     );
+    if (firstPass != null) return firstPass;
 
-    if (_hasPlayableFormat(androidRes)) {
-      return androidRes;
+    // All active clients failed — pull the latest remote client config and
+    // try any new or updated client definitions.
+    if (await refreshPlayerClients(force: true)) {
+      final secondPass = await _tryPlayerProfiles(
+        videoId,
+        _activePlayerClients,
+        triedKeys: triedKeys,
+      );
+      if (secondPass != null) return secondPass;
     }
 
-    // 2. Try modern IOS Client
-    final iosRes = await _fetchPlayerWithClient(
-      videoId,
-      clientName: 'IOS',
-      clientVersion: '21.26.4',
-      apiKey: Innertube.apiKey,
-      userAgent:
-          'com.google.ios.youtube/21.26.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)',
-      deviceMake: 'Apple',
-      deviceModel: 'iPhone16,2',
-      osName: 'iPhone',
-      osVersion: '18.3.2.22D82',
-    );
-
-    if (_hasPlayableFormat(iosRes)) {
-      return iosRes;
-    }
-
-    // 3. Fallback to Web Remix Client
+    // Final fallback: Web Remix Client
     final now = _now();
     final webVersion =
         '1.${now.year}${now.month.toString().padLeft(2, '0')}'
@@ -334,7 +459,56 @@ class InnertubeClient {
       clientVersion: webVersion,
       apiKey: Innertube.apiKey,
       userAgent: Innertube.userAgent,
+      hostOverride: Innertube.requestBase,
     );
+  }
+
+  Future<Result<Map<String, dynamic>>?> _tryPlayerProfiles(
+    String videoId,
+    List<PlayerClientProfile> profiles, {
+    required Set<String> triedKeys,
+  }) async {
+    for (final profile in profiles) {
+      if (!triedKeys.add(profile.signatureKey)) continue;
+
+      if (profile.requiresFreshVisitorId &&
+          (_visitorId == null || _visitorId == Innertube.fallbackVisitorId)) {
+        await _refreshVisitorId();
+      }
+
+      Future<Result<Map<String, dynamic>>> call() => _fetchPlayerWithClient(
+        videoId,
+        clientName: profile.clientName,
+        clientVersion: profile.clientVersion,
+        apiKey: Innertube.apiKey,
+        userAgent: profile.userAgent,
+        androidSdkVersion: profile.androidSdkVersion,
+        deviceMake: profile.deviceMake,
+        deviceModel: profile.deviceModel,
+        osName: profile.osName,
+        osVersion: profile.osVersion,
+        hostOverride: profile.host,
+      );
+
+      var res = await call();
+      if (_hasPlayableFormat(res)) return res;
+
+      if (profile.requiresFreshVisitorId &&
+          _isLoginRequired(res) &&
+          await _refreshVisitorId()) {
+        res = await call();
+        if (_hasPlayableFormat(res)) return res;
+      }
+    }
+    return null;
+  }
+
+  bool _isLoginRequired(Result<Map<String, dynamic>> res) {
+    if (res case Ok(:final value)) {
+      final status = value['playabilityStatus'] as Map<String, dynamic>?;
+      return status?['status'] == 'LOGIN_REQUIRED';
+    }
+    return false;
   }
 
   bool _hasPlayableFormat(Result<Map<String, dynamic>> res) {
@@ -364,12 +538,14 @@ class InnertubeClient {
     String? deviceModel,
     String? osName,
     String? osVersion,
+    String? hostOverride,
   }) async {
     final now = _now();
     final daysSinceEpoch = now
         .difference(DateTime.fromMillisecondsSinceEpoch(0))
         .inDays;
 
+    final visitorId = _visitorId;
     final isWebClient = clientName == 'WEB_REMIX' || clientName == 'WEB';
     final body = <String, dynamic>{
       'context': {
@@ -384,24 +560,21 @@ class InnertubeClient {
           'hl': _language,
           'gl': _region,
           'userAgent': userAgent,
+          if (visitorId != null && visitorId.isNotEmpty)
+            'visitorData': visitorId,
         },
-        'user': <String, dynamic>{},
+        'user': <String, dynamic>{'lockedSafetyMode': false},
       },
       if (isWebClient)
         'playbackContext': {
           'contentPlaybackContext': {'signatureTimestamp': daysSinceEpoch - 1},
         },
       'videoId': videoId,
+      'contentCheckOk': true,
+      'racyCheckOk': true,
     };
 
-    final isYouTubeClient =
-        clientName == 'TVHTML5_SIMPLY_EMBEDDED_PLAYER' ||
-        clientName == 'ANDROID_VR' ||
-        clientName == 'IOS' ||
-        clientName == 'ANDROID';
-    final baseDomain = isYouTubeClient
-        ? 'https://www.youtube.com/'
-        : Innertube.requestBase;
+    final baseDomain = hostOverride ?? 'https://www.youtube.com/';
     final url =
         '${baseDomain}youtubei/v1/${Innertube.player}'
         '?prettyPrint=false&alt=json&key=$apiKey';
@@ -412,6 +585,8 @@ class InnertubeClient {
       'accept-encoding': 'gzip, deflate',
       'content-type': 'application/json',
       'X-Goog-Api-Format-Version': '2',
+      if (visitorId != null && visitorId.isNotEmpty)
+        'X-Goog-Visitor-Id': visitorId,
     };
 
     return retry(() async {

@@ -1,8 +1,10 @@
+import 'dart:io';
 import 'dart:math';
 
 import 'package:euphony/domain/artist_ref.dart';
 import 'package:euphony/domain/song.dart';
 import 'package:euphony/playback/player_provider.dart';
+import 'package:euphony/playback/stream_proxy.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -276,6 +278,59 @@ void main() {
               .millisecondsSinceEpoch ~/
           1000;
       expect(ResolvedStream('https://x/y?expire=$past').isStale, isTrue);
+    });
+  });
+
+  group('StreamProxy', () {
+    test('handles HEAD and caps GET chunks to 512 KB', () async {
+      final payload = List<int>.generate(700 * 1024, (i) => i % 251);
+      final upstream = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => upstream.close(force: true));
+
+      upstream.listen((req) async {
+        final range = req.headers.value(HttpHeaders.rangeHeader) ?? '';
+        final m = RegExp(r'bytes=(\d+)-(\d+)').firstMatch(range);
+        final start = int.parse(m!.group(1)!);
+        final end = int.parse(m.group(2)!);
+        final slice = payload.sublist(start, end + 1);
+        req.response.statusCode = HttpStatus.partialContent;
+        req.response.headers.set(HttpHeaders.contentTypeHeader, 'audio/mp4');
+        req.response.headers.set(
+          HttpHeaders.contentRangeHeader,
+          'bytes $start-$end/${payload.length}',
+        );
+        req.response.headers.set(
+          HttpHeaders.contentLengthHeader,
+          slice.length.toString(),
+        );
+        req.response.add(slice);
+        await req.response.close();
+      });
+
+      final proxy = await StreamProxy.start();
+      final localUrl = proxy.localUrlFor(
+        'http://127.0.0.1:${upstream.port}/audio?clen=${payload.length}',
+      );
+
+      final client = HttpClient();
+      addTearDown(client.close);
+
+      final headReq = await client.headUrl(Uri.parse(localUrl));
+      final headRes = await headReq.close();
+      final headBytes = await headRes.fold<int>(0, (sum, b) => sum + b.length);
+      expect(headRes.statusCode, HttpStatus.ok);
+      expect(
+        headRes.headers.value(HttpHeaders.contentLengthHeader),
+        payload.length.toString(),
+      );
+      expect(headBytes, 0);
+
+      final getReq = await client.getUrl(Uri.parse(localUrl));
+      final getRes = await getReq.close();
+      final chunks = await getRes.toList();
+      final totalRead = chunks.fold<int>(0, (sum, c) => sum + c.length);
+      expect(getRes.statusCode, HttpStatus.partialContent);
+      expect(totalRead, 512 * 1024);
     });
   });
 }

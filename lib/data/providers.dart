@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart' as riverpod;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,6 +14,7 @@ import 'db/dao/saved_playlists_dao.dart';
 import 'db/dao/search_history_dao.dart';
 import 'db/database.dart';
 import 'remote/innertube/innertube_client.dart';
+import 'remote/innertube/player_client_config.dart';
 import 'remote/song_details_service.dart';
 import 'repository/home_repository.dart';
 import 'repository/music_detail_repository.dart';
@@ -61,13 +64,57 @@ SharedPreferences sharedPreferences(Ref ref) =>
 SettingsRepository settingsRepository(Ref ref) =>
     SettingsRepository(ref.watch(sharedPreferencesProvider));
 
+class SharedPreferencesPlayerClientConfigStore
+    implements PlayerClientConfigStore {
+  SharedPreferencesPlayerClientConfigStore(this._prefs);
+
+  static const _profilesKey = 'player_client_config_v1';
+  static const _fetchedAtKey = 'player_client_config_fetched_at_v1';
+
+  final SharedPreferences _prefs;
+
+  @override
+  List<PlayerClientProfile>? read() {
+    final raw = _prefs.getString(_profilesKey);
+    if (raw == null || raw.isEmpty) return null;
+    return parsePlayerClientConfig(raw);
+  }
+
+  @override
+  DateTime? lastFetchedAt() {
+    final ms = _prefs.getInt(_fetchedAtKey);
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  @override
+  Future<void> write(
+    List<PlayerClientProfile> profiles,
+    DateTime fetchedAt,
+  ) async {
+    await _prefs.setString(
+      _profilesKey,
+      json.encode({'version': 1, 'clients': profiles.map((p) => p.toJson()).toList()}),
+    );
+    await _prefs.setInt(_fetchedAtKey, fetchedAt.millisecondsSinceEpoch);
+  }
+}
+
 final innertubeClientProvider = riverpod.Provider<InnertubeClient>((ref) {
   final contentRegion = ref.watch(
     settingsControllerProvider.select((s) => s.contentRegion),
   );
   // Extract country code from format "US - United States"
   final regionCode = contentRegion.split(' ').first;
-  final client = InnertubeClient(region: regionCode);
+  PlayerClientConfigStore? configStore;
+  try {
+    configStore = SharedPreferencesPlayerClientConfigStore(
+      ref.read(sharedPreferencesProvider),
+    );
+  } catch (_) {}
+  final client = InnertubeClient(
+    region: regionCode,
+    playerClientConfigStore: configStore,
+  );
   ref.onDispose(client.close);
   return client;
 });

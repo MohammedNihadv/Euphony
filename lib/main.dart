@@ -119,8 +119,8 @@ Future<void> _warmUp(ProviderContainer container) async {
   } catch (_) {}
 
   // Boot the local StreamProxy HTTP server so its port is bound before
-  // playback starts (eliminates ~200 ms first-play latency on Android).
-  if (!kIsWeb && !_isDesktop) {
+  // playback starts (eliminates ~200 ms first-play latency).
+  if (!kIsWeb) {
     try {
       await StreamProxy.start();
     } catch (_) {}

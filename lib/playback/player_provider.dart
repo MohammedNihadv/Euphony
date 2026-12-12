@@ -11,7 +11,7 @@ import 'package:youtube_explode_dart/youtube_explode_dart.dart' as yt_explode;
 import '../core/log.dart';
 import '../core/util/permissions.dart';
 import '../data/providers.dart';
-import '../data/remote/innertube/innertube_client.dart';
+import '../data/remote/innertube/innertube_client.dart' hide kIsWeb;
 import '../data/remote/innertube/innertube_utils.dart';
 import '../domain/song.dart';
 import '../features/settings/settings_provider.dart';
@@ -1031,12 +1031,10 @@ class PlayerController {
             return null;
           }
           _log.info('resolved via Innertube for ${song.id}');
-          // Muxed itag=18 (video+audio 360p) is not throttled — play direct.
-          // Audio-only adaptive streams (opus, m4a) are throttled and need
-          // the loopback StreamProxy to serve them in bounded chunks.
-          final isMuxed = url.contains('itag=18') ||
-              (!url.contains('mime=audio') && url.contains('mime=video'));
-          final resolved = ResolvedStream(url, direct: isMuxed);
+          // Route all remote HTTP streams through the loopback StreamProxy so
+          // googlevideo always receives bounded byte-range requests (512 KB)
+          // rather than open-ended GETs that trigger 403s or throttling.
+          final resolved = ResolvedStream(url);
           _streams[song.id] = resolved;
           return resolved;
         },
@@ -1053,60 +1051,14 @@ class PlayerController {
     }
 
     // 2. Secondary fallback engine: YoutubeExplode
-    final yt = yt_explode.YoutubeExplode();
-    try {
-      final manifest = await yt.videos.streamsClient
-          .getManifest(
-            song.id,
-            ytClients: [yt_explode.YoutubeApiClient.android],
-          )
-          .timeout(const Duration(seconds: 6));
-
-      final muxed = manifest.muxed.toList();
-      if (muxed.isNotEmpty) {
-        muxed.sort((a, b) => a.bitrate.compareTo(b.bitrate));
-        final chosen = muxed.firstWhere(
-          (s) => s.tag == 18,
-          orElse: () => muxed.first,
-        );
-        final url = chosen.url.toString();
-        if (url.isNotEmpty) {
-          _log.info('resolved muxed (itag ${chosen.tag}) for ${song.id}');
-          // Muxed itag=18 (video+audio 360p) is not throttled — play direct.
-          // Audio-only adaptive streams (opus, m4a) are throttled and need
-          // the loopback StreamProxy to serve them in bounded chunks.
-          final isMuxed = url.contains('itag=18') ||
-              (!url.contains('mime=audio') && url.contains('mime=video'));
-          final resolved = ResolvedStream(url, direct: isMuxed);
-          _streams[song.id] = resolved;
-          return resolved;
-        }
-      }
-
-      final audioOnly = manifest.audioOnly.toList();
-      if (audioOnly.isNotEmpty) {
-        audioOnly.sort((a, b) => b.bitrate.compareTo(a.bitrate));
-        final qualitySetting = _audioQuality();
-        final bestAudio = switch (qualitySetting) {
-          'LOW' => audioOnly.last,
-          'STANDARD' => audioOnly.firstWhere(
-            (item) => item.tag == 140 || item.bitrate.bitsPerSecond <= 130000,
-            orElse: () => audioOnly[audioOnly.length ~/ 2],
-          ),
-          _ => audioOnly.first,
-        };
-        final url = bestAudio.url.toString();
-        if (url.isNotEmpty) {
-          _log.info('resolved audio-only (proxied) for ${song.id}');
-          final resolved = ResolvedStream(url);
-          _streams[song.id] = resolved;
-          return resolved;
-        }
-      }
-    } catch (e) {
-      _log.warning('YoutubeExplode failed for ${song.id}: $e');
-    } finally {
-      yt.close();
+    final fallbackUrl = await resolveStreamUrlWithYoutubeExplode(
+      song.id,
+      quality: _audioQuality(),
+    );
+    if (fallbackUrl != null) {
+      final resolved = ResolvedStream(fallbackUrl);
+      _streams[song.id] = resolved;
+      return resolved;
     }
 
     return null;
@@ -1245,15 +1197,101 @@ String? pickAudioStreamUrl(
   final audioOnly = allFormats.where(isAudio).where(isPlayable).toList()
     ..sort((a, b) => bitrateOf(b).compareTo(bitrateOf(a)));
   if (audioOnly.isNotEmpty) {
-    if (quality == 'LOW') return audioOnly.last['url'] as String;
+    // Apple AVPlayer (iOS / macOS) does not support WebM/Opus containers;
+    // prefer MP4/AAC streams when available on those platforms.
+    final mp4Audio = _isApplePlatform
+        ? audioOnly
+              .where(
+                (f) => (f['mimeType'] as String? ?? '').startsWith('audio/mp4'),
+              )
+              .toList()
+        : const <Map<String, dynamic>>[];
+    final candidates = mp4Audio.isNotEmpty ? mp4Audio : audioOnly;
+
+    if (quality == 'LOW') return candidates.last['url'] as String;
     if (quality == 'STANDARD') {
-      return audioOnly[audioOnly.length ~/ 2]['url'] as String;
+      return candidates[candidates.length ~/ 2]['url'] as String;
     }
-    return audioOnly.first['url'] as String;
+    return candidates.first['url'] as String;
   }
 
   // Any playable format as fallback
   final fallback = allFormats.where(isPlayable).toList()
     ..sort((a, b) => bitrateOf(b).compareTo(bitrateOf(a)));
   return fallback.isEmpty ? null : fallback.first['url'] as String;
+}
+
+bool get _isApplePlatform =>
+    !kIsWeb &&
+    (defaultTargetPlatform == TargetPlatform.iOS ||
+        defaultTargetPlatform == TargetPlatform.macOS);
+
+/// Resolves a stream URL for [videoId] using `youtube_explode_dart` as a
+/// secondary fallback when InnerTube's direct client endpoints yield nothing.
+Future<String?> resolveStreamUrlWithYoutubeExplode(
+  String videoId, {
+  String quality = 'HIGH',
+}) async {
+  final yt = yt_explode.YoutubeExplode();
+  try {
+    final manifest = await yt.videos.streamsClient
+        .getManifest(
+          videoId,
+          ytClients: [
+            yt_explode.YoutubeApiClient.androidVr,
+            yt_explode.YoutubeApiClient.androidSdkless,
+          ],
+          requireWatchPage: false,
+        )
+        .timeout(const Duration(seconds: 8));
+
+    final audioOnly = manifest.audioOnly.toList();
+    if (audioOnly.isNotEmpty) {
+      audioOnly.sort((a, b) => b.bitrate.compareTo(a.bitrate));
+      final mp4Audio = _isApplePlatform
+          ? audioOnly
+                .where(
+                  (item) => item.audioCodec.toLowerCase().contains('mp4a'),
+                )
+                .toList()
+          : const <yt_explode.AudioOnlyStreamInfo>[];
+      final candidates = mp4Audio.isNotEmpty ? mp4Audio : audioOnly;
+      final bestAudio = switch (quality) {
+        'LOW' => candidates.last,
+        'STANDARD' => candidates.firstWhere(
+          (item) => item.tag == 140 || item.bitrate.bitsPerSecond <= 130000,
+          orElse: () => candidates[candidates.length ~/ 2],
+        ),
+        _ => candidates.first,
+      };
+      final url = bestAudio.url.toString();
+      if (url.isNotEmpty) {
+        _log.info(
+          'resolved audio-only via YoutubeExplode (itag ${bestAudio.tag}) for $videoId',
+        );
+        return url;
+      }
+    }
+
+    final muxed = manifest.muxed.toList();
+    if (muxed.isNotEmpty) {
+      muxed.sort((a, b) => a.bitrate.compareTo(b.bitrate));
+      final chosen = muxed.firstWhere(
+        (s) => s.tag == 18,
+        orElse: () => muxed.first,
+      );
+      final url = chosen.url.toString();
+      if (url.isNotEmpty) {
+        _log.info(
+          'resolved muxed via YoutubeExplode (itag ${chosen.tag}) for $videoId',
+        );
+        return url;
+      }
+    }
+  } catch (e) {
+    _log.warning('YoutubeExplode failed for $videoId: $e');
+  } finally {
+    yt.close();
+  }
+  return null;
 }

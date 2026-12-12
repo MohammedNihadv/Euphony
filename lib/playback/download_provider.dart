@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:youtube_explode_dart/youtube_explode_dart.dart' as yt_explode;
 
 import '../core/log.dart';
 import '../data/providers.dart';
@@ -139,38 +138,7 @@ class DownloadedSongsNotifier extends Notifier<List<Song>> {
 
       // Secondary fallback: YoutubeExplode
       if (streamUrl?.isEmpty ?? true) {
-        final yt = yt_explode.YoutubeExplode();
-        try {
-          final manifest = await yt.videos.streamsClient
-              .getManifest(
-                song.id,
-                ytClients: [yt_explode.YoutubeApiClient.android],
-              )
-              .timeout(const Duration(seconds: 6));
-
-          final muxed = manifest.muxed.toList();
-          if (muxed.isNotEmpty) {
-            final chosen = muxed.firstWhere(
-              (s) => s.tag == 18,
-              orElse: () => muxed.first,
-            );
-            streamUrl = chosen.url.toString();
-          }
-
-          if (streamUrl?.isEmpty ?? true) {
-            final audioOnly = manifest.audioOnly.toList();
-            if (audioOnly.isNotEmpty) {
-              audioOnly.sort((a, b) => b.bitrate.compareTo(a.bitrate));
-              streamUrl = audioOnly.first.url.toString();
-            }
-          }
-        } catch (e) {
-          _log.warning(
-            'YoutubeExplode download resolve failed for ${song.id}: $e',
-          );
-        } finally {
-          yt.close();
-        }
+        streamUrl = await resolveStreamUrlWithYoutubeExplode(song.id);
       }
 
       final resolvedUrl = streamUrl;
