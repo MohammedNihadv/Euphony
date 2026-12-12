@@ -150,7 +150,7 @@ void main() {
       expect(store.read(), 'FRESH_VISITOR');
     });
 
-    test('falls back through IOS_PRODUCER and ANDROID_VR when VISIONOS unplayable', () async {
+    test('falls back to IOS_PRODUCER when VISIONOS is unplayable', () async {
       final seenClients = <String>[];
 
       final dio = Dio();
@@ -166,14 +166,14 @@ void main() {
             as Map<String, dynamic>;
         final name = c['clientName'] as String;
         seenClients.add(name);
-        if (name == 'VISIONOS' || name == 'IOS_PRODUCER') {
+        if (name == 'VISIONOS') {
           return _jsonBody({'playabilityStatus': {'status': 'UNPLAYABLE'}});
         }
         return _jsonBody({
           'playabilityStatus': {'status': 'OK'},
           'streamingData': {
             'adaptiveFormats': [
-              {'itag': 140, 'mimeType': 'audio/mp4', 'url': 'https://cdn/vr140'},
+              {'itag': 140, 'mimeType': 'audio/mp4', 'url': 'https://cdn/ios140'},
             ],
           },
         });
@@ -185,7 +185,53 @@ void main() {
       );
       final res = await client.player('kids123');
       expect(res, isA<Ok<Map<String, dynamic>>>());
-      expect(seenClients, ['VISIONOS', 'IOS_PRODUCER', 'ANDROID_VR']);
+      expect(seenClients, ['VISIONOS', 'IOS_PRODUCER']);
+    });
+
+    test('skips excluded clients and maps stream URLs to profile user-agent', () async {
+      final seenClients = <String>[];
+
+      final dio = Dio();
+      dio.httpClientAdapter = _StubAdapter((options) async {
+        if (options.method == 'GET') {
+          return ResponseBody.fromString(
+            'ytcfg.set({"VISITOR_DATA":"SCRAPED_VISITOR"});',
+            200,
+          );
+        }
+        final body = options.data as Map<String, dynamic>;
+        final c = (body['context'] as Map<String, dynamic>)['client']
+            as Map<String, dynamic>;
+        seenClients.add(c['clientName'] as String);
+        return _jsonBody({
+          'playabilityStatus': {'status': 'OK'},
+          'streamingData': {
+            'adaptiveFormats': [
+              {'itag': 140, 'mimeType': 'audio/mp4', 'url': 'https://cdn/p?c=IOS_PRODUCER'},
+            ],
+          },
+        });
+      });
+
+      final client = InnertubeClient(
+        dio: dio,
+        enableRemoteClientConfig: false,
+      );
+      final res = await client.player('test123', excludeClients: {'VISIONOS'});
+      expect(res, isA<Ok<Map<String, dynamic>>>());
+      expect(seenClients, ['IOS_PRODUCER']);
+      expect(
+        client.userAgentForStreamUrl('https://rr1.googlevideo.com/videoplayback?c=VISIONOS'),
+        contains('Safari/605.1.15'),
+      );
+      expect(
+        client.userAgentForStreamUrl('https://rr1.googlevideo.com/videoplayback?c=IOS_PRODUCER'),
+        contains('youtubeproducer'),
+      );
+      expect(
+        client.userAgentForStreamUrl('https://rr1.googlevideo.com/videoplayback?c=OTHER'),
+        isNull,
+      );
     });
 
     test('self-heals by fetching remote player_clients.json when defaults fail', () async {
@@ -244,7 +290,6 @@ void main() {
       expect(seenClients, [
         'VISIONOS',
         'IOS_PRODUCER',
-        'ANDROID_VR',
         'NEW_WORKING_CLIENT',
       ]);
       expect(configStore.read()?.single.clientName, 'NEW_WORKING_CLIENT');

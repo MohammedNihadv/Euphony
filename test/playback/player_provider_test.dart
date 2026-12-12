@@ -286,8 +286,10 @@ void main() {
       final payload = List<int>.generate(700 * 1024, (i) => i % 251);
       final upstream = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       addTearDown(() => upstream.close(force: true));
+      String? seenUserAgent;
 
       upstream.listen((req) async {
+        seenUserAgent = req.headers.value(HttpHeaders.userAgentHeader);
         final range = req.headers.value(HttpHeaders.rangeHeader) ?? '';
         final m = RegExp(r'bytes=(\d+)-(\d+)').firstMatch(range);
         final start = int.parse(m!.group(1)!);
@@ -310,6 +312,7 @@ void main() {
       final proxy = await StreamProxy.start();
       final localUrl = proxy.localUrlFor(
         'http://127.0.0.1:${upstream.port}/audio?clen=${payload.length}',
+        userAgent: 'CustomClientUA/1.0',
       );
 
       final client = HttpClient();
@@ -331,6 +334,7 @@ void main() {
       final totalRead = chunks.fold<int>(0, (sum, c) => sum + c.length);
       expect(getRes.statusCode, HttpStatus.partialContent);
       expect(totalRead, 512 * 1024);
+      expect(seenUserAgent, 'CustomClientUA/1.0');
     });
   });
 }

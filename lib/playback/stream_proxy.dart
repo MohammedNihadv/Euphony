@@ -30,7 +30,10 @@ class StreamProxy {
   /// Largest range googlevideo serves without a 403 on this class of URL.
   static const int _chunkSize = 512 * 1024;
 
-  final Map<String, String> _urls = {};
+  static const String _defaultUserAgent =
+      'com.google.android.youtube/19.09.37 (Linux; U; Android 11) gzip';
+
+  final Map<String, ({String url, String? userAgent})> _urls = {};
   var _counter = 0;
 
   final HttpClient _client = HttpClient()
@@ -58,9 +61,9 @@ class StreamProxy {
   }
 
   /// Registers [remoteUrl] and returns the local URL the player should open.
-  String localUrlFor(String remoteUrl) {
+  String localUrlFor(String remoteUrl, {String? userAgent}) {
     final id = (_counter++).toString();
-    _urls[id] = remoteUrl;
+    _urls[id] = (url: remoteUrl, userAgent: userAgent);
     if (_urls.length > 100) {
       _urls.remove(_urls.keys.first);
     }
@@ -73,14 +76,14 @@ class StreamProxy {
         final id = request.uri.pathSegments.isNotEmpty
             ? request.uri.pathSegments.first
             : '';
-        final remote = _urls[id];
-        if (remote == null) {
+        final target = _urls[id];
+        if (target == null) {
           request.response.statusCode = HttpStatus.notFound;
           await request.response.close();
           return;
         }
         try {
-          await _relay(request, remote);
+          await _relay(request, target.url, userAgent: target.userAgent);
         } catch (e) {
           _log.warning('relay error: $e');
           try {
@@ -102,7 +105,11 @@ class StreamProxy {
     );
   }
 
-  Future<void> _relay(HttpRequest request, String remoteUrl) async {
+  Future<void> _relay(
+    HttpRequest request,
+    String remoteUrl, {
+    String? userAgent,
+  }) async {
     final uri = Uri.parse(remoteUrl);
     final total = int.tryParse(uri.queryParameters['clen'] ?? '');
 
@@ -145,9 +152,17 @@ class StreamProxy {
     upstream.headers.set(HttpHeaders.rangeHeader, 'bytes=$start-$end');
     upstream.headers.set(
       HttpHeaders.userAgentHeader,
-      'com.google.android.youtube/19.09.37 (Linux; U; Android 11) gzip',
+      (userAgent != null && userAgent.isNotEmpty)
+          ? userAgent
+          : _defaultUserAgent,
     );
     final response = await upstream.close();
+    if (response.statusCode >= 400) {
+      _log.warning(
+        'upstream HTTP ${response.statusCode} on ${request.method} '
+        'bytes=$start-$end (c=${uri.queryParameters['c'] ?? 'unknown'})',
+      );
+    }
 
     void copy(String name) {
       final v = response.headers.value(name);

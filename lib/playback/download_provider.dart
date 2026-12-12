@@ -114,12 +114,11 @@ class DownloadedSongsNotifier extends Notifier<List<Song>> {
       // ── 1. Resolve stream URL ───────────────────────────────────────────
       String? streamUrl;
 
-      // Primary: InnerTube player endpoint (ultra-fast, direct unthrottled itag 18 stream)
+      final client = ref.read(innertubeClientProvider);
       try {
-        final client = ref.read(innertubeClientProvider);
         final result = await client
             .player(song.id)
-            .timeout(const Duration(seconds: 8));
+            .timeout(const Duration(seconds: 15));
         result.fold(
           (data) {
             final streamingData =
@@ -132,13 +131,19 @@ class DownloadedSongsNotifier extends Notifier<List<Song>> {
             _log.warning('InnerTube player failed for ${song.id}: $failure');
           },
         );
+
+        // Secondary fallback: YoutubeExplode with active non-capped profiles
+        if (streamUrl?.isEmpty ?? true) {
+          streamUrl = await resolveStreamUrlWithYoutubeExplode(
+            song.id,
+            profiles: client.activePlayerClients,
+          );
+        }
       } catch (e) {
         _log.warning('InnerTube download resolve threw for ${song.id}: $e');
-      }
-
-      // Secondary fallback: YoutubeExplode
-      if (streamUrl?.isEmpty ?? true) {
-        streamUrl = await resolveStreamUrlWithYoutubeExplode(song.id);
+        if (streamUrl?.isEmpty ?? true) {
+          streamUrl = await resolveStreamUrlWithYoutubeExplode(song.id);
+        }
       }
 
       final resolvedUrl = streamUrl;
@@ -152,6 +157,7 @@ class DownloadedSongsNotifier extends Notifier<List<Song>> {
         outputFile: tempFile,
         songId: song.id,
         progressNotifier: progressNotifier,
+        userAgent: client.userAgentForStreamUrl(resolvedUrl),
       );
 
       // ── 3. Atomic rename ───────────────────────────────────────────────
@@ -200,6 +206,7 @@ class DownloadedSongsNotifier extends Notifier<List<Song>> {
     required File outputFile,
     required String songId,
     required DownloadProgressNotifier progressNotifier,
+    String? userAgent,
   }) async {
     final uri = Uri.parse(streamUrl);
     int totalBytes = int.tryParse(uri.queryParameters['clen'] ?? '') ?? 0;
@@ -223,8 +230,10 @@ class DownloadedSongsNotifier extends Notifier<List<Song>> {
         req.headers.set(HttpHeaders.rangeHeader, 'bytes=$start-$end');
         req.headers.set(
           HttpHeaders.userAgentHeader,
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
-          '(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          (userAgent != null && userAgent.isNotEmpty)
+              ? userAgent
+              : 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+                  '(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
         );
 
         final res = await req.close();

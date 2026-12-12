@@ -13,6 +13,7 @@ import '../core/util/permissions.dart';
 import '../data/providers.dart';
 import '../data/remote/innertube/innertube_client.dart' hide kIsWeb;
 import '../data/remote/innertube/innertube_utils.dart';
+import '../data/remote/innertube/player_client_config.dart';
 import '../domain/song.dart';
 import '../features/settings/settings_provider.dart';
 import 'desktop_media_controls.dart';
@@ -463,7 +464,7 @@ final playerControllerProvider = Provider<PlayerController>((ref) {
   final controller = PlayerController(
     player: player,
     queue: ref.read(queueProvider.notifier),
-    client: ref.read(innertubeClientProvider),
+    clientProvider: () => ref.read(innertubeClientProvider),
     repeatMode: () => ref.read(repeatModeProvider),
     shuffleEnabled: () => ref.read(shuffleModeProvider),
     audioQuality: () => ref.read(settingsRepositoryProvider).audioQuality,
@@ -529,7 +530,8 @@ class PlayerController {
   PlayerController({
     required AudioPlayer player,
     required PlaybackNotifier queue,
-    required InnertubeClient client,
+    InnertubeClient? client,
+    InnertubeClient Function()? clientProvider,
     required LoopMode Function() repeatMode,
     required bool Function() shuffleEnabled,
     required String Function() audioQuality,
@@ -539,7 +541,9 @@ class PlayerController {
     void Function(String message)? onError,
     Future<List<Song>> Function(Song seed)? fetchAutoplay,
     // ignore: prefer_initializing_formals
-  }) : _client = client,
+  }) : assert(client != null || clientProvider != null),
+       _client = client,
+       _clientProvider = clientProvider,
        // ignore: prefer_initializing_formals
        _player = player,
        // ignore: prefer_initializing_formals
@@ -564,7 +568,10 @@ class PlayerController {
 
   final AudioPlayer _player;
   final PlaybackNotifier _queue;
-  final InnertubeClient _client;
+  final InnertubeClient? _client;
+  final InnertubeClient Function()? _clientProvider;
+
+  InnertubeClient get _activeClient => _clientProvider?.call() ?? _client!;
   final LoopMode Function() _repeatMode;
   final bool Function() _shuffleEnabled;
   final String Function() _audioQuality;
@@ -590,7 +597,13 @@ class PlayerController {
   StreamSubscription<PlayerState>? _stateSub;
   StreamSubscription<Duration>? _positionSub;
   StreamSubscription<Duration?>? _durationSub;
+  StreamSubscription<PlayerException>? _errorSub;
   bool _disposed = false;
+  bool _isLoadingSource = false;
+  bool _recoveringError = false;
+  String? _lastAttemptSongId;
+  int _errorRetryCount = 0;
+  final Set<String> _excludedClientsForCurrentSong = {};
 
   /// Resolved stream URLs, keyed by video id, reused until they expire.
   final Map<String, ResolvedStream> _streams = {};
@@ -680,6 +693,56 @@ class PlayerController {
       if (_disposed || duration == null) return;
       _mediaControls.updateDuration(duration);
     });
+
+    _errorSub = _player.errorStream.listen((error) {
+      if (_disposed) return;
+      unawaited(_onPlaybackError(error));
+    });
+  }
+
+  /// Recovers when the audio backend hits a mid-stream source/HTTP error
+  /// (e.g. a temporary 403 or expired chunk URL) by evicting the failed URL,
+  /// excluding its client tag, re-resolving, and resuming near [position].
+  Future<void> _onPlaybackError(PlayerException error) async {
+    if (_disposed || _recoveringError || _isLoadingSource) return;
+    final song = _queue.currentSong;
+    if (song == null) return;
+
+    if (_errorRetryCount >= 1) {
+      _log.severe(
+        'playback error persisted on ${song.id} (${error.code}: ${error.message})',
+      );
+      _streams.remove(song.id);
+      _fail('Could not play "${song.title}".');
+      return;
+    }
+
+    _recoveringError = true;
+    _errorRetryCount++;
+    final resumeAt = _player.position;
+    final failedUrl = _streams[song.id]?.url;
+    final failedClient = failedUrl != null
+        ? Uri.tryParse(failedUrl)?.queryParameters['c']
+        : null;
+    if (failedClient != null && failedClient.isNotEmpty) {
+      _excludedClientsForCurrentSong.add(failedClient);
+    }
+    _streams.remove(song.id);
+
+    _log.warning(
+      'playback error on ${song.id} at ${resumeAt.inSeconds}s '
+      '(${error.code}: ${error.message}, client=${failedClient ?? 'unknown'}), '
+      'retrying',
+    );
+
+    try {
+      await _playCurrent(
+        resumeAt: resumeAt > const Duration(seconds: 2) ? resumeAt : null,
+        excludeClients: Set<String>.unmodifiable(_excludedClientsForCurrentSong),
+      );
+    } finally {
+      _recoveringError = false;
+    }
   }
 
   void dispose() {
@@ -687,6 +750,7 @@ class PlayerController {
     unawaited(_stateSub?.cancel());
     unawaited(_positionSub?.cancel());
     unawaited(_durationSub?.cancel());
+    unawaited(_errorSub?.cancel());
     _cancelEndOfTrackTimer();
     _mediaControls.dispose();
     _discordRpc.dispose();
@@ -830,101 +894,126 @@ class PlayerController {
     _queue.addToQueue(song);
   }
 
-  Future<void> _playCurrent() async {
+  Future<void> _playCurrent({
+    Duration? resumeAt,
+    Set<String> excludeClients = const {},
+  }) async {
     final song = _queue.currentSong;
     if (song == null) return;
+
+    if (_lastAttemptSongId != song.id || excludeClients.isEmpty) {
+      _lastAttemptSongId = song.id;
+      if (excludeClients.isEmpty) {
+        _errorRetryCount = 0;
+        _excludedClientsForCurrentSong.clear();
+      }
+    }
 
     // Cancel any in-flight load from a previous track switch. The token lets
     // every suspension point below bail out immediately instead of waiting for
     // the full network round-trip — critical on Samsung where stream resolution
     // can take several seconds and two rapid taps would otherwise overlap.
     final token = _startNewLoad();
+    _isLoadingSource = true;
 
-    if (_disposed || token.isCompleted) return;
-
-    unawaited(ensureNotificationPermission());
-
-    // Resolve the stream URL, but race it against our cancel token so that
-    // if the user taps another track while we are waiting for the network we
-    // abandon this load immediately rather than setting the wrong audio source.
-    final ResolvedStream? source;
     try {
-      source = await Future.any([
-        _resolveStream(song),
-        token.future.then((_) => null),
-      ]);
-    } catch (_) {
-      // Resolution threw — check cancellation before surfacing the error.
       if (_disposed || token.isCompleted) return;
-      _streams.remove(song.id);
-      _fail('Could not play "${song.title}".');
-      return;
-    }
 
-    // A newer load started while this one was resolving; discard the result.
-    if (_disposed || token.isCompleted) return;
+      unawaited(ensureNotificationPermission());
 
-    if (source == null) {
-      _fail('Could not play "${song.title}".');
-      if (_advancing) {
-        final repeat = _repeatMode();
-        final subsequent = _queue.nextIndex(wrap: repeat == LoopMode.all);
-        if (subsequent != null) {
-          _queue.setIndex(subsequent);
-          unawaited(_playCurrent());
-        }
-      }
-      return;
-    }
-
-    try {
-      final uri = Uri.tryParse(source.url);
-      if (uri == null) {
+      // Resolve the stream URL, but race it against our cancel token so that
+      // if the user taps another track while we are waiting for the network we
+      // abandon this load immediately rather than setting the wrong audio source.
+      final ResolvedStream? source;
+      try {
+        source = await Future.any([
+          _resolveStream(song, excludeClients: excludeClients),
+          token.future.then((_) => null),
+        ]);
+      } catch (_) {
+        // Resolution threw — check cancellation before surfacing the error.
+        if (_disposed || token.isCompleted) return;
+        _streams.remove(song.id);
         _fail('Could not play "${song.title}".');
         return;
       }
-      // Non-throttled sources (muxed itag 18, offline files) play straight.
-      // Throttled audio-only URLs go through the loopback StreamProxy, which
-      // fetches them in small bounded chunks YouTube still serves — an
-      // open-ended request to a throttled URL is answered with 403.
-      final Uri playbackUri;
-      if (source.direct || uri.isScheme('file')) {
-        playbackUri = uri;
-      } else {
-        final proxy = await StreamProxy.start();
-        playbackUri = Uri.parse(proxy.localUrlFor(uri.toString()));
-      }
+
+      // A newer load started while this one was resolving; discard the result.
       if (_disposed || token.isCompleted) return;
-      if (_player.playing) {
-        await _quickFadeOut();
-      }
-      if (_disposed || token.isCompleted) return;
-      await _player.setAudioSource(AudioSource.uri(playbackUri));
-      if (_disposed || token.isCompleted) return;
-      _mediaControls.updateSong(song);
-      _discordRpc.updateActivity(
-        song: song,
-        isPlaying: true,
-        position: Duration.zero,
-        duration: _player.duration,
-      );
-      await _player.play();
-      unawaited(_quickFadeIn());
-      _log.info('playing: ${song.title}');
-      // Pre-resolve upcoming track stream in the background so next track switches in 0ms!
-      unawaited(_prefetchNextTrack());
-    } catch (error) {
-      if (_disposed || token.isCompleted) return;
-      _log.severe('playback failed for ${song.id}: $error');
-      _streams.remove(song.id);
-      _fail('Could not play "${song.title}".');
-      if (_advancing) {
-        final repeat = _repeatMode();
-        final subsequent = _queue.nextIndex(wrap: repeat == LoopMode.all);
-        if (subsequent != null) {
-          _queue.setIndex(subsequent);
-          unawaited(_playCurrent());
+
+      if (source == null) {
+        _fail('Could not play "${song.title}".');
+        if (_advancing) {
+          final repeat = _repeatMode();
+          final subsequent = _queue.nextIndex(wrap: repeat == LoopMode.all);
+          if (subsequent != null) {
+            _queue.setIndex(subsequent);
+            unawaited(_playCurrent());
+          }
         }
+        return;
+      }
+
+      try {
+        final uri = Uri.tryParse(source.url);
+        if (uri == null) {
+          _fail('Could not play "${song.title}".');
+          return;
+        }
+        // Non-throttled sources (muxed itag 18, offline files) play straight.
+        // Throttled audio-only URLs go through the loopback StreamProxy, which
+        // fetches them in small bounded chunks YouTube still serves — an
+        // open-ended request to a throttled URL is answered with 403.
+        final Uri playbackUri;
+        if (source.direct || uri.isScheme('file')) {
+          playbackUri = uri;
+        } else {
+          final proxy = await StreamProxy.start();
+          final ua = _activeClient.userAgentForStreamUrl(uri.toString());
+          playbackUri = Uri.parse(
+            proxy.localUrlFor(uri.toString(), userAgent: ua),
+          );
+        }
+        if (_disposed || token.isCompleted) return;
+        if (resumeAt == null && _player.playing) {
+          await _quickFadeOut();
+        }
+        if (_disposed || token.isCompleted) return;
+        await _player.setAudioSource(AudioSource.uri(playbackUri));
+        if (_disposed || token.isCompleted) return;
+        if (resumeAt != null && resumeAt > Duration.zero) {
+          await _player.seek(resumeAt);
+          if (_disposed || token.isCompleted) return;
+        }
+        _mediaControls.updateSong(song);
+        _discordRpc.updateActivity(
+          song: song,
+          isPlaying: true,
+          position: resumeAt ?? Duration.zero,
+          duration: _player.duration,
+        );
+        await _player.play();
+        unawaited(_quickFadeIn());
+        _log.info('playing: ${song.title}');
+        // Pre-resolve upcoming track stream in the background so next track switches in 0ms!
+        unawaited(_prefetchNextTrack());
+      } catch (error) {
+        if (_disposed || token.isCompleted) return;
+        _log.severe('playback failed for ${song.id}: $error');
+        _streams.remove(song.id);
+        _fail('Could not play "${song.title}".');
+        if (_advancing) {
+          final repeat = _repeatMode();
+          final subsequent = _queue.nextIndex(wrap: repeat == LoopMode.all);
+          if (subsequent != null) {
+            _queue.setIndex(subsequent);
+            unawaited(_playCurrent());
+          }
+        }
+      }
+    } finally {
+      if (!token.isCompleted) {
+        _isLoadingSource = false;
       }
     }
   }
@@ -991,8 +1080,11 @@ class PlayerController {
 
   /// Returns a usable stream URL for [song], reusing a cached one when it has
   /// not expired.
-  Future<ResolvedStream?> _resolveStream(Song song) async {
-    final cached = _streams[song.id];
+  Future<ResolvedStream?> _resolveStream(
+    Song song, {
+    Set<String> excludeClients = const {},
+  }) async {
+    final cached = excludeClients.isEmpty ? _streams[song.id] : null;
     if (cached != null && !cached.isStale) return cached;
     if (cached != null) {
       _log.fine('stream for ${song.id} expired, re-resolving');
@@ -1008,13 +1100,11 @@ class PlayerController {
       }
     } catch (_) {}
 
-    // 1. Primary engine: InnertubeClient ANDROID client
-    // Ultra-fast (~200ms), provides direct unthrottled itag 18 stream URL,
-    // completely avoiding YouTube's watch-page bot-check/rate-limiting delays.
+    // 1. Primary engine: InnertubeClient (VISIONOS -> IOS_PRODUCER -> remote config)
     try {
-      final result = await _client
-          .player(song.id)
-          .timeout(const Duration(seconds: 8));
+      final result = await _activeClient
+          .player(song.id, excludeClients: excludeClients)
+          .timeout(const Duration(seconds: 15));
       final innertubeResolved = result.fold(
         (data) {
           final streamingData = data['streamingData'] as Map<String, dynamic>?;
@@ -1050,10 +1140,12 @@ class PlayerController {
       _log.warning('Innertube player threw for ${song.id}: $e');
     }
 
-    // 2. Secondary fallback engine: YoutubeExplode
+    // 2. Secondary fallback engine: YoutubeExplode with active non-capped profiles
     final fallbackUrl = await resolveStreamUrlWithYoutubeExplode(
       song.id,
       quality: _audioQuality(),
+      profiles: _activeClient.activePlayerClients,
+      excludeClients: excludeClients,
     );
     if (fallbackUrl != null) {
       final resolved = ResolvedStream(fallbackUrl);
@@ -1226,24 +1318,59 @@ bool get _isApplePlatform =>
     (defaultTargetPlatform == TargetPlatform.iOS ||
         defaultTargetPlatform == TargetPlatform.macOS);
 
+yt_explode.YoutubeApiClient _toYoutubeApiClient(
+  PlayerClientProfile profile,
+) => yt_explode.YoutubeApiClient(
+  {
+    'context': {
+      'client': {
+        'clientName': profile.clientName,
+        'clientVersion': profile.clientVersion,
+        'userAgent': profile.userAgent,
+        'androidSdkVersion': ?profile.androidSdkVersion,
+        'deviceMake': ?profile.deviceMake,
+        'deviceModel': ?profile.deviceModel,
+        'osName': ?profile.osName,
+        'osVersion': ?profile.osVersion,
+        'hl': 'en',
+        'gl': 'US',
+      },
+      'user': {'lockedSafetyMode': false},
+    },
+    'contentCheckOk': true,
+    'racyCheckOk': true,
+  },
+  '${profile.host}youtubei/v1/player?prettyPrint=false',
+  headers: {
+    'User-Agent': profile.userAgent,
+    'X-Goog-Api-Format-Version': '2',
+  },
+);
+
 /// Resolves a stream URL for [videoId] using `youtube_explode_dart` as a
 /// secondary fallback when InnerTube's direct client endpoints yield nothing.
 Future<String?> resolveStreamUrlWithYoutubeExplode(
   String videoId, {
   String quality = 'HIGH',
+  List<PlayerClientProfile> profiles = defaultPlayerClients,
+  Set<String> excludeClients = const {},
 }) async {
+  final ytClients = [
+    for (final profile in profiles)
+      if (!excludeClients.contains(profile.clientName))
+        _toYoutubeApiClient(profile),
+  ];
+  if (ytClients.isEmpty) return null;
+
   final yt = yt_explode.YoutubeExplode();
   try {
     final manifest = await yt.videos.streamsClient
         .getManifest(
           videoId,
-          ytClients: [
-            yt_explode.YoutubeApiClient.androidVr,
-            yt_explode.YoutubeApiClient.androidSdkless,
-          ],
+          ytClients: ytClients,
           requireWatchPage: false,
         )
-        .timeout(const Duration(seconds: 8));
+        .timeout(const Duration(seconds: 12));
 
     final audioOnly = manifest.audioOnly.toList();
     if (audioOnly.isNotEmpty) {

@@ -129,19 +129,7 @@ const List<PlayerClientProfile> defaultPlayerClients = [
     osName: 'iPhone',
     osVersion: '18.3.2.22D82',
     host: 'https://www.youtube.com/',
-  ),
-  PlayerClientProfile(
-    clientName: 'ANDROID_VR',
-    clientVersion: '1.65.10',
-    userAgent:
-        'com.google.android.apps.youtube.vr.oculus/1.65.10 '
-        '(Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip',
-    androidSdkVersion: 32,
-    deviceMake: 'Oculus',
-    deviceModel: 'Quest 3',
-    osName: 'Android',
-    osVersion: '12L',
-    host: 'https://www.youtube.com/',
+    requiresFreshVisitorId: true,
   ),
 ];
 

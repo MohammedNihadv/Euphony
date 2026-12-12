@@ -62,20 +62,33 @@ class InnertubeClient {
     DateTime Function()? clock,
     this._language = 'en',
     this._region = 'US',
-  }) : _dio = dio ??
-            Dio(
-              BaseOptions(
-                connectTimeout: const Duration(seconds: 10),
-                receiveTimeout: const Duration(seconds: 15),
-                sendTimeout: const Duration(seconds: 10),
-              ),
-            ),
+  }) : _ownsDio = dio == null,
+       _dio = dio ?? _createDefaultDio(),
        _visitorIds = visitorIdStore ?? MemoryVisitorIdStore(),
        _clientConfigs =
            playerClientConfigStore ?? MemoryPlayerClientConfigStore(),
        _now = clock ?? DateTime.now;
 
-  final Dio _dio;
+  static Dio _createDefaultDio() => Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 10),
+      receiveTimeout: const Duration(seconds: 15),
+      sendTimeout: const Duration(seconds: 10),
+    ),
+  );
+
+  final bool _ownsDio;
+  Dio _dio;
+  bool _dioClosed = false;
+
+  Dio get _http {
+    if (_dioClosed && _ownsDio) {
+      _dio = _createDefaultDio();
+      _dioClosed = false;
+    }
+    return _dio;
+  }
+
   final VisitorIdStore _visitorIds;
   final PlayerClientConfigStore _clientConfigs;
   final bool enableRemoteClientConfig;
@@ -171,6 +184,21 @@ class InnertubeClient {
   List<PlayerClientProfile> get _activePlayerClients =>
       _clientConfigs.read() ?? defaultPlayerClients;
 
+  /// Returns a copy of the currently active [PlayerClientProfile] list.
+  List<PlayerClientProfile> get activePlayerClients =>
+      List<PlayerClientProfile>.unmodifiable(_activePlayerClients);
+
+  /// Matches the CDN `c=` client tag on [streamUrl] to the profile's
+  /// User-Agent so upstream chunk relays send the expected headers.
+  String? userAgentForStreamUrl(String streamUrl) {
+    final clientTag = Uri.tryParse(streamUrl)?.queryParameters['c'];
+    if (clientTag == null || clientTag.isEmpty) return null;
+    for (final profile in _activePlayerClients) {
+      if (profile.clientName == clientTag) return profile.userAgent;
+    }
+    return null;
+  }
+
   void _scheduleBackgroundConfigRefresh() {
     if (!enableRemoteClientConfig) return;
     final last = _clientConfigs.lastFetchedAt();
@@ -216,7 +244,7 @@ class InnertubeClient {
 
   Future<bool> _doRefreshPlayerClients(DateTime fetchedAt) async {
     try {
-      final response = await _dio.get<dynamic>(
+      final response = await _http.get<dynamic>(
         Innertube.playerClientsConfigUrl,
         options: Options(
           headers: const {'accept': 'application/json'},
@@ -267,7 +295,7 @@ class InnertubeClient {
             'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         'cookie': 'CONSENT=YES+1',
       };
-      final response = await _dio.get<String>(
+      final response = await _http.get<String>(
         Innertube.requestBase,
         options: Options(
           headers: kIsWeb ? null : getHeaders,
@@ -299,7 +327,7 @@ class InnertubeClient {
       final url =
           'https://www.youtube.com/youtubei/v1/visitor_id'
           '${Innertube.fixedParams}';
-      final response = await _dio.post<dynamic>(
+      final response = await _http.post<dynamic>(
         url,
         data: {
           'context': {
@@ -352,7 +380,7 @@ class InnertubeClient {
     Map<String, dynamic> body,
   ) async {
     try {
-      final response = await _dio.post<dynamic>(
+      final response = await _http.post<dynamic>(
         url,
         data: body,
         options: Options(
@@ -422,11 +450,16 @@ class InnertubeClient {
   /// Fetches player metadata and streaming formats for [videoId].
   ///
   /// Walks the active [PlayerClientProfile] list (defaulting to built-in
-  /// `VISIONOS`, `IOS_PRODUCER`, `ANDROID_VR` or any newer list loaded from
-  /// `player_clients.json`). If every active client returns no playable URL,
-  /// refreshes `player_clients.json` from remote and retries newly discovered
-  /// profiles before falling back to `WEB_REMIX`.
-  Future<Result<Map<String, dynamic>>> player(String videoId) async {
+  /// `VISIONOS` and `IOS_PRODUCER`, or any newer list loaded from
+  /// `player_clients.json`). Profiles in [excludeClients] are skipped (used
+  /// during playback error recovery when one client's stream fails mid-song).
+  /// If every remaining active client returns no playable URL, refreshes
+  /// `player_clients.json` from remote and retries newly discovered profiles
+  /// before falling back to `WEB_REMIX`.
+  Future<Result<Map<String, dynamic>>> player(
+    String videoId, {
+    Set<String> excludeClients = const {},
+  }) async {
     await initialise();
 
     final triedKeys = <String>{};
@@ -434,6 +467,7 @@ class InnertubeClient {
       videoId,
       _activePlayerClients,
       triedKeys: triedKeys,
+      excludeClients: excludeClients,
     );
     if (firstPass != null) return firstPass;
 
@@ -444,6 +478,7 @@ class InnertubeClient {
         videoId,
         _activePlayerClients,
         triedKeys: triedKeys,
+        excludeClients: excludeClients,
       );
       if (secondPass != null) return secondPass;
     }
@@ -467,13 +502,17 @@ class InnertubeClient {
     String videoId,
     List<PlayerClientProfile> profiles, {
     required Set<String> triedKeys,
+    Set<String> excludeClients = const {},
   }) async {
+    var refreshedVisitorInCall = false;
     for (final profile in profiles) {
+      if (excludeClients.contains(profile.clientName)) continue;
       if (!triedKeys.add(profile.signatureKey)) continue;
 
       if (profile.requiresFreshVisitorId &&
           (_visitorId == null || _visitorId == Innertube.fallbackVisitorId)) {
-        await _refreshVisitorId();
+        refreshedVisitorInCall =
+            await _refreshVisitorId() || refreshedVisitorInCall;
       }
 
       Future<Result<Map<String, dynamic>>> call() => _fetchPlayerWithClient(
@@ -494,10 +533,22 @@ class InnertubeClient {
       if (_hasPlayableFormat(res)) return res;
 
       if (profile.requiresFreshVisitorId &&
+          !refreshedVisitorInCall &&
           _isLoginRequired(res) &&
           await _refreshVisitorId()) {
+        refreshedVisitorInCall = true;
         res = await call();
         if (_hasPlayableFormat(res)) return res;
+      }
+
+      if (res case Ok(:final value)) {
+        final playability = value['playabilityStatus'] as Map<String, dynamic>?;
+        final status = playability?['status'];
+        final reason = playability?['reason'];
+        _log.warning(
+          'player $videoId (${profile.clientName}) -> '
+          'status=$status${reason != null ? ' ($reason)' : ''}, no playable url',
+        );
       }
     }
     return null;
@@ -591,7 +642,7 @@ class InnertubeClient {
 
     return retry(() async {
       try {
-        final response = await _dio.post<dynamic>(
+        final response = await _http.post<dynamic>(
           url,
           data: body,
           options: Options(headers: headers, validateStatus: (_) => true),
@@ -624,5 +675,8 @@ class InnertubeClient {
     }, maxAttempts: 2);
   }
 
-  void close() => _dio.close();
+  void close() {
+    _dioClosed = true;
+    _dio.close();
+  }
 }
