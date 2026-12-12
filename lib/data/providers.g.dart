@@ -40,7 +40,7 @@ final class DatabaseProvider
       $ProviderElement(pointer);
 
   @override
-  EuphonyDatabase create(Ref ref) {
+  EuphonyDatabase create(riverpod.Ref ref) {
     return database(ref);
   }
 
@@ -86,7 +86,7 @@ final class SearchHistoryDaoProvider
       $ProviderElement(pointer);
 
   @override
-  SearchHistoryDao create(Ref ref) {
+  SearchHistoryDao create(riverpod.Ref ref) {
     return searchHistoryDao(ref);
   }
 
@@ -127,7 +127,7 @@ final class LikedSongsDaoProvider
       $ProviderElement(pointer);
 
   @override
-  LikedSongsDao create(Ref ref) {
+  LikedSongsDao create(riverpod.Ref ref) {
     return likedSongsDao(ref);
   }
 
@@ -168,7 +168,7 @@ final class SavedAlbumsDaoProvider
       $ProviderElement(pointer);
 
   @override
-  SavedAlbumsDao create(Ref ref) {
+  SavedAlbumsDao create(riverpod.Ref ref) {
     return savedAlbumsDao(ref);
   }
 
@@ -215,7 +215,7 @@ final class SavedPlaylistsDaoProvider
   ) => $ProviderElement(pointer);
 
   @override
-  SavedPlaylistsDao create(Ref ref) {
+  SavedPlaylistsDao create(riverpod.Ref ref) {
     return savedPlaylistsDao(ref);
   }
 
@@ -273,7 +273,7 @@ final class SharedPreferencesProvider
   ) => $ProviderElement(pointer);
 
   @override
-  SharedPreferences create(Ref ref) {
+  SharedPreferences create(riverpod.Ref ref) {
     return sharedPreferences(ref);
   }
 
@@ -320,7 +320,7 @@ final class SettingsRepositoryProvider
   ) => $ProviderElement(pointer);
 
   @override
-  SettingsRepository create(Ref ref) {
+  SettingsRepository create(riverpod.Ref ref) {
     return settingsRepository(ref);
   }
 

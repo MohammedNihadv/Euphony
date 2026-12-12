@@ -1,0 +1,3 @@
+- Playback Restoration: Switched stream resolution to resilient clients (VISIONOS & IOS_PRODUCER) and removed 1 MB-capped fallbacks so full tracks play reliably.
+- Remote Client Self-Healing: Added dynamic player client configuration with automatic refresh on playback failures.
+- Mid-Stream Recovery: Added automatic playback error recovery, client-matched User-Agent headers in StreamProxy/downloads, and fixed closed-client errors after region changes.
