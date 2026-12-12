@@ -134,8 +134,12 @@ class StreamProxy {
 
     // Cap the upstream fetch to a chunk googlevideo will actually serve.
     var end = isHead ? 0 : (start + _chunkSize - 1);
-    if (!isHead && requestedEnd != null && requestedEnd < end) end = requestedEnd;
-    if (total != null && total > 0 && end > total - 1) end = total - 1;
+    if (!isHead && requestedEnd != null && requestedEnd < end) {
+      end = requestedEnd;
+    }
+    if (total != null && total > 0 && end > total - 1) {
+      end = total - 1;
+    }
 
     final upstream = await _client.getUrl(uri);
     upstream.headers.set(HttpHeaders.rangeHeader, 'bytes=$start-$end');
