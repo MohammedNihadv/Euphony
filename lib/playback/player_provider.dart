@@ -708,7 +708,7 @@ class PlayerController {
     final song = _queue.currentSong;
     if (song == null) return;
 
-    if (_errorRetryCount >= 1) {
+    if (_errorRetryCount >= 2) {
       _log.severe(
         'playback error persisted on ${song.id} (${error.code}: ${error.message})',
       );
@@ -916,6 +916,10 @@ class PlayerController {
     final token = _startNewLoad();
     _isLoadingSource = true;
 
+    final existingCached = _streams[song.id];
+    final usedCached =
+        excludeClients.isEmpty && existingCached != null && !existingCached.isStale;
+
     try {
       if (_disposed || token.isCompleted) return;
 
@@ -999,8 +1003,32 @@ class PlayerController {
         unawaited(_prefetchNextTrack());
       } catch (error) {
         if (_disposed || token.isCompleted) return;
-        _log.severe('playback failed for ${song.id}: $error');
         _streams.remove(song.id);
+
+        // If loading failed (e.g. ExoPlayer hit 403 on a stale cached URL or
+        // on one InnerTube client during prepare), evict the cached stream,
+        // exclude the failing client if freshly resolved, and retry once with
+        // the next available client before surfacing an error.
+        if (_errorRetryCount < 2) {
+          _errorRetryCount++;
+          final failedClient = Uri.tryParse(source.url)?.queryParameters['c'];
+          if (!usedCached && failedClient != null && failedClient.isNotEmpty) {
+            _excludedClientsForCurrentSong.add(failedClient);
+          }
+          _log.warning(
+            'load failed for ${song.id} (cached=$usedCached, '
+            'client=${failedClient ?? 'unknown'}): $error; retrying',
+          );
+          await _playCurrent(
+            resumeAt: resumeAt,
+            excludeClients: Set<String>.unmodifiable(
+              _excludedClientsForCurrentSong,
+            ),
+          );
+          return;
+        }
+
+        _log.severe('playback failed for ${song.id}: $error');
         _fail('Could not play "${song.title}".');
         if (_advancing) {
           final repeat = _repeatMode();

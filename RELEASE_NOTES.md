@@ -1,6 +1,7 @@
 ## Euphony v1.0.6 — Multi-OS In-App Updates, Launch Update Popups & Permission-Free Android Backups
 
 ### What's New & Improvements
+- **Playback 403 Auto-Recovery & StreamProxy Resilience** — Automatically falls back cleanly across User-Agents and playback clients (`VISIONOS` -> `IOS_PRODUCER`) if a CDN edge node rejects a stream chunk with HTTP `403` during initial load or mid-track playback.
 - **OS-Aware In-App Updates** — Fixed desktop updates downloading Android APKs in the browser. Windows (`.exe`), macOS (`.dmg`), Linux (`.deb` / `.AppImage`), and Android (ABI-matched `.apk`) now download their native installer directly inside Euphony with live progress (`MB` & `%`) and launch the OS installer automatically.
 - **Automatic Update Popup on Launch** — Non-F-Droid builds now check for new releases once per session on startup and display the update dialog automatically (respecting a 24-hour cooldown when dismissed with **Later**), while F-Droid builds remain strictly update-check-free.
 - **Permission-Free Android Backup & Log Export (SAF)** — Replaced `file_picker` calls on Android with native Storage Access Framework (`ACTION_OPEN_DOCUMENT` / `ACTION_CREATE_DOCUMENT`), fixing `read_external_storage_denied` errors when exporting or restoring backups and exporting diagnostic logs.

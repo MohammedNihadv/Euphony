@@ -148,15 +148,30 @@ class StreamProxy {
       end = total - 1;
     }
 
-    final upstream = await _client.getUrl(uri);
-    upstream.headers.set(HttpHeaders.rangeHeader, 'bytes=$start-$end');
-    upstream.headers.set(
-      HttpHeaders.userAgentHeader,
-      (userAgent != null && userAgent.isNotEmpty)
-          ? userAgent
-          : _defaultUserAgent,
-    );
-    final response = await upstream.close();
+    final effectiveUa =
+        (userAgent != null && userAgent.isNotEmpty)
+            ? userAgent
+            : _defaultUserAgent;
+
+    Future<HttpClientResponse> fetchChunk(String ua) async {
+      final upstream = await _client.getUrl(uri);
+      upstream.headers.set(HttpHeaders.rangeHeader, 'bytes=$start-$end');
+      upstream.headers.set(HttpHeaders.userAgentHeader, ua);
+      return upstream.close();
+    }
+
+    var response = await fetchChunk(effectiveUa);
+    if (response.statusCode == HttpStatus.forbidden &&
+        effectiveUa != _defaultUserAgent) {
+      _log.warning(
+        'upstream HTTP 403 with client UA on ${request.method} '
+        'bytes=$start-$end (c=${uri.queryParameters['c'] ?? 'unknown'}), '
+        'retrying with default UA',
+      );
+      await response.drain<void>();
+      response = await fetchChunk(_defaultUserAgent);
+    }
+
     if (response.statusCode >= 400) {
       _log.warning(
         'upstream HTTP ${response.statusCode} on ${request.method} '

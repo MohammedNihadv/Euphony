@@ -336,5 +336,48 @@ void main() {
       expect(totalRead, 512 * 1024);
       expect(seenUserAgent, 'CustomClientUA/1.0');
     });
+
+    test('retries with default User-Agent when custom User-Agent hits 403', () async {
+      final seenUas = <String>[];
+      final payload = List<int>.generate(64, (i) => i);
+      final upstream = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => upstream.close(force: true));
+
+      upstream.listen((req) async {
+        final ua = req.headers.value(HttpHeaders.userAgentHeader) ?? '';
+        seenUas.add(ua);
+        if (ua == 'RejectedCustomUA/1.0') {
+          req.response.statusCode = HttpStatus.forbidden;
+          await req.response.close();
+          return;
+        }
+        req.response.statusCode = HttpStatus.partialContent;
+        req.response.headers.set(HttpHeaders.contentTypeHeader, 'audio/webm');
+        req.response.headers.set(
+          HttpHeaders.contentRangeHeader,
+          'bytes 0-63/64',
+        );
+        req.response.headers.set(HttpHeaders.contentLengthHeader, '64');
+        req.response.add(payload);
+        await req.response.close();
+      });
+
+      final proxy = await StreamProxy.start();
+      final localUrl = proxy.localUrlFor(
+        'http://127.0.0.1:${upstream.port}/audio?clen=64&c=VISIONOS',
+        userAgent: 'RejectedCustomUA/1.0',
+      );
+
+      final client = HttpClient();
+      addTearDown(client.close);
+      final res = await (await client.getUrl(Uri.parse(localUrl))).close();
+      final body = await res.fold<List<int>>([], (acc, c) => acc..addAll(c));
+      expect(res.statusCode, HttpStatus.partialContent);
+      expect(body, payload);
+      expect(seenUas, [
+        'RejectedCustomUA/1.0',
+        'com.google.android.youtube/19.09.37 (Linux; U; Android 11) gzip',
+      ]);
+    });
   });
 }
