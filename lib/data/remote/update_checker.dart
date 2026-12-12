@@ -10,6 +10,7 @@ class UpdateInfo {
     required this.releaseUrl,
     this.apkUrl,
     this.apkAssets = const {},
+    this.assets = const {},
     this.releaseNotes,
     required this.hasUpdate,
   });
@@ -22,6 +23,10 @@ class UpdateInfo {
   /// Every uploaded APK, keyed by a lowercased asset name so the installer can
   /// pick the one matching the device's CPU architecture.
   final Map<String, String> apkAssets;
+
+  /// All uploaded release binaries (`.apk`, `.exe`, `.dmg`, `.deb`, `.AppImage`,
+  /// `.ipa`, etc.) keyed by lowercased filename.
+  final Map<String, String> assets;
 
   final String? releaseNotes;
   final bool hasUpdate;
@@ -65,6 +70,54 @@ class UpdateChecker {
     }
   }
 
+  /// Builds an [UpdateInfo] from a GitHub Releases API JSON payload.
+  static UpdateInfo parseReleaseResponse(
+    Map<String, dynamic> data, {
+    required String currentVersion,
+  }) {
+    final rawTag = (data['tag_name'] as String? ?? '').trim();
+    final latestTag = rawTag.startsWith('v') ? rawTag.substring(1) : rawTag;
+    final releaseUrl =
+        data['html_url'] as String? ??
+        'https://github.com/MohammedNihadv/Euphony/releases';
+    final releaseNotes = data['body'] as String?;
+
+    String? apkUrl;
+    final apkAssets = <String, String>{};
+    final allAssets = <String, String>{};
+    final rawAssets = data['assets'] as List<dynamic>?;
+    if (rawAssets != null) {
+      for (final asset in rawAssets) {
+        if (asset is Map<String, dynamic>) {
+          final name = (asset['name'] as String? ?? '').trim();
+          final downloadUrl = asset['browser_download_url'] as String?;
+          if (name.isEmpty || downloadUrl == null || downloadUrl.isEmpty) {
+            continue;
+          }
+          final lower = name.toLowerCase();
+          allAssets[lower] = downloadUrl;
+          if (lower.endsWith('.apk')) {
+            apkAssets[lower] = downloadUrl;
+            apkUrl ??= downloadUrl;
+          }
+        }
+      }
+    }
+
+    final hasUpdate = isVersionGreater(latestTag, currentVersion);
+
+    return UpdateInfo(
+      currentVersion: currentVersion,
+      latestVersion: latestTag.isNotEmpty ? latestTag : currentVersion,
+      releaseUrl: releaseUrl,
+      apkUrl: apkUrl,
+      apkAssets: apkAssets,
+      assets: allAssets,
+      releaseNotes: releaseNotes,
+      hasUpdate: hasUpdate,
+    );
+  }
+
   Future<UpdateInfo?> checkUpdate() async {
     if (!kEnableUpdates) return null;
     try {
@@ -76,40 +129,9 @@ class UpdateChecker {
       );
 
       if (response.data == null) return null;
-      final data = response.data!;
-      final rawTag = (data['tag_name'] as String? ?? '').trim();
-      final latestTag = rawTag.startsWith('v') ? rawTag.substring(1) : rawTag;
-      final releaseUrl =
-          data['html_url'] as String? ??
-          'https://github.com/MohammedNihadv/Euphony/releases';
-      final releaseNotes = data['body'] as String?;
-
-      String? apkUrl;
-      final apkAssets = <String, String>{};
-      final assets = data['assets'] as List<dynamic>?;
-      if (assets != null) {
-        for (final asset in assets) {
-          if (asset is Map<String, dynamic>) {
-            final name = asset['name'] as String? ?? '';
-            final downloadUrl = asset['browser_download_url'] as String?;
-            if (name.endsWith('.apk') && downloadUrl != null) {
-              apkAssets[name.toLowerCase()] = downloadUrl;
-              apkUrl ??= downloadUrl;
-            }
-          }
-        }
-      }
-
-      final hasUpdate = _isVersionGreater(latestTag, currentVersion);
-
-      return UpdateInfo(
+      return parseReleaseResponse(
+        response.data!,
         currentVersion: currentVersion,
-        latestVersion: latestTag.isNotEmpty ? latestTag : currentVersion,
-        releaseUrl: releaseUrl,
-        apkUrl: apkUrl,
-        apkAssets: apkAssets,
-        releaseNotes: releaseNotes,
-        hasUpdate: hasUpdate,
       );
     } catch (_) {
       // If offline or release not created yet, return no update
@@ -117,7 +139,7 @@ class UpdateChecker {
     }
   }
 
-  bool _isVersionGreater(String latest, String current) {
+  static bool isVersionGreater(String latest, String current) {
     if (latest.isEmpty) return false;
     final latestParts = latest
         .split('.')

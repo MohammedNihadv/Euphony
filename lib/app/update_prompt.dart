@@ -2,24 +2,74 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/providers.dart';
 import '../data/remote/app_updater.dart';
 import '../data/remote/update_checker.dart';
 import '../design/tokens/brutal.dart';
 
-/// Shows a "new version available" dialog when the user triggers an update
-/// check or when an update is detected.
+/// Shows a "new version available" dialog on launch (when [kEnableUpdates] is
+/// enabled) and when the user taps "Check" in Settings.
 ///
-/// Automatic on-launch checking is intentionally removed: on F-Droid the client
-/// manages updates; on GitHub users can tap "Check for updates" in Settings.
+/// Respects F-Droid builds where `--dart-define=ENABLE_UPDATES=false` disables
+/// [kEnableUpdates], ensuring F-Droid handles updates cleanly on its own.
 class UpdatePrompt {
   UpdatePrompt._();
+
+  static const _dismissedVersionKey = 'update_dismissed_version';
+  static const _dismissedAtKey = 'update_dismissed_at';
+  static const _cooldown = Duration(hours: 24);
+  static bool _checkedThisSession = false;
+
+  @visibleForTesting
+  static void resetSessionForTest() => _checkedThisSession = false;
+
+  /// Checks once per app session for a newer GitHub release and shows
+  /// [showUpdateDialog] if an update is available and wasn't dismissed within
+  /// the last 24 hours.
+  static Future<void> maybePromptOnLaunch(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    if (!kEnableUpdates || _checkedThisSession) return;
+    _checkedThisSession = true;
+
+    final info = await ref.read(updateCheckFutureProvider.future);
+    if (info == null || !info.hasUpdate || !context.mounted) return;
+
+    SharedPreferences? prefs;
+    try {
+      prefs = ref.read(sharedPreferencesProvider);
+    } catch (_) {}
+
+    final dismissedVersion = prefs?.getString(_dismissedVersionKey);
+    final dismissedAtMs = prefs?.getInt(_dismissedAtKey);
+    if (dismissedVersion == info.latestVersion && dismissedAtMs != null) {
+      final elapsed = DateTime.now().difference(
+        DateTime.fromMillisecondsSinceEpoch(dismissedAtMs),
+      );
+      if (elapsed < _cooldown) return;
+    }
+
+    if (!context.mounted) return;
+    final skipped = await showUpdateDialog(context, info);
+    if (skipped == true && prefs != null) {
+      await prefs.setString(_dismissedVersionKey, info.latestVersion);
+      await prefs.setInt(
+        _dismissedAtKey,
+        DateTime.now().millisecondsSinceEpoch,
+      );
+    }
+  }
 }
 
-/// The shared "update available" dialog. The primary action opens the release
-/// page in the system browser so the user can review notes and download the APK.
-Future<void> showUpdateDialog(BuildContext context, UpdateInfo info) {
-  return showDialog<void>(
+/// The shared "update available" dialog. Downloads and launches the OS-native
+/// installer in-app (`.apk`, `.exe`, `.dmg`, `.deb`/`.AppImage`) with browser
+/// fallback. Returns `true` if the user dismissed via "Later".
+Future<bool?> showUpdateDialog(BuildContext context, UpdateInfo info) {
+  return showDialog<bool>(
     context: context,
     barrierDismissible: true,
     builder: (context) => _UpdateDialog(info: info),
@@ -52,8 +102,8 @@ class _UpdateDialogState extends State<_UpdateDialog> {
       _totalBytes = 0;
     });
 
-    final url = await AppUpdater.pickApkUrl(widget.info);
-    if (url == null) {
+    final asset = await AppUpdater.pickDownloadForCurrentPlatform(widget.info);
+    if (asset == null) {
       final error = await AppUpdater.openReleasePage(widget.info);
       if (!mounted) return;
       if (error != null) {
@@ -62,13 +112,15 @@ class _UpdateDialogState extends State<_UpdateDialog> {
           _error = error;
         });
       } else {
-        Navigator.of(context).pop();
+        Navigator.of(context).pop(false);
       }
       return;
     }
 
     final error = await _updater.downloadAndInstall(
-      url,
+      asset.url,
+      fileName: asset.fileName,
+      isDirectInstallable: asset.isDirectInstallable,
       onProgress: (p, received, total) {
         if (mounted) {
           setState(() {
@@ -87,13 +139,13 @@ class _UpdateDialogState extends State<_UpdateDialog> {
         _error = error;
       });
     } else {
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(false);
     }
   }
 
   Future<void> _openBrowserFallback() async {
     await AppUpdater.openReleasePage(widget.info);
-    if (mounted) Navigator.of(context).pop();
+    if (mounted) Navigator.of(context).pop(false);
   }
 
   Widget _buildBulletText(String text, bool isDark) {
@@ -500,7 +552,9 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                   Expanded(
                     flex: 2,
                     child: OutlinedButton(
-                      onPressed: _downloading ? null : () => Navigator.pop(context),
+                      onPressed: _downloading
+                          ? null
+                          : () => Navigator.pop(context, _error == null),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 13),
                         side: BorderSide(

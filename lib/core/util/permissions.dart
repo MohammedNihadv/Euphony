@@ -6,11 +6,18 @@ import 'package:permission_handler/permission_handler.dart';
 import '../log.dart';
 
 final _log = logFor('permissions');
+Future<void>? _pendingNotificationRequest;
 
 /// Requests notification permission on Android 13+ (API 33+) so foreground
 /// playback notifications and lock screen media controls are not blocked by the OS.
-Future<void> ensureNotificationPermission() async {
-  if (kIsWeb || !Platform.isAndroid) return;
+Future<void> ensureNotificationPermission() {
+  if (kIsWeb || !Platform.isAndroid) return Future<void>.value();
+  return _pendingNotificationRequest ??= _requestNotificationPermission().whenComplete(
+    () => _pendingNotificationRequest = null,
+  );
+}
+
+Future<void> _requestNotificationPermission() async {
   try {
     final status = await Permission.notification.status;
     if (status.isDenied) {

@@ -56,6 +56,18 @@ class LogExporter {
           '${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}';
       final fileName = 'euphony_error_logs_$timestampStr.txt';
 
+      if (Platform.isAndroid) {
+        const plugin = MethodChannel('com.mhdni.euphony/export');
+        final savedUri = await plugin.invokeMethod<String>('createDocument', {
+          'fileName': fileName,
+          'mimeType': 'text/plain',
+          'bytes': Uint8List.fromList(bytes),
+        });
+        if (savedUri == null) return false;
+        _log.info('Logs exported via SAF to $savedUri');
+        return true;
+      }
+
       final destPath = await FilePicker.platform.saveFile(
         dialogTitle: 'Save Euphony Error Logs',
         fileName: fileName,

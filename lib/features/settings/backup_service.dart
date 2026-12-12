@@ -2,12 +2,14 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/log.dart';
 import '../../data/db/database.dart';
 
 final _log = logFor('BackupService');
+const _exportChannel = MethodChannel('com.mhdni.euphony/export');
 
 /// Metadata for a backup detected on the local filesystem.
 class DetectedBackup {
@@ -117,6 +119,20 @@ class BackupService {
         _log.info('Auto-backup written to ${autoFile.path}');
       } catch (e) {
         _log.warning('Could not write auto-backup copy: $e');
+      }
+
+      if (Platform.isAndroid) {
+        final savedUri = await _exportChannel.invokeMethod<String>(
+          'createDocument',
+          {
+            'fileName': 'euphony_backup.sqlite',
+            'mimeType': 'application/octet-stream',
+            'bytes': Uint8List.fromList(bytes),
+          },
+        );
+        if (savedUri == null) return true; // Auto-backup was already saved!
+        _log.info('Backup exported via SAF to $savedUri');
+        return true;
       }
 
       final destPath = await FilePicker.platform.saveFile(
@@ -385,6 +401,29 @@ class BackupService {
   /// Prompts the user to pick any backup file manually and restores it directly.
   static Future<RestoreResult> importFromPicker(EuphonyDatabase db) async {
     try {
+      if (Platform.isAndroid) {
+        // Use Android's Storage Access Framework directly so no storage
+        // permissions (READ_EXTERNAL_STORAGE) are needed.
+        final picked = await _exportChannel.invokeMapMethod<String, dynamic>(
+          'pickDocument',
+          {'mimeType': '*/*'},
+        );
+        if (picked == null) {
+          return const RestoreResult(
+            success: false,
+            errorMessage: 'Import cancelled',
+          );
+        }
+        final path = picked['path'] as String?;
+        if (path == null || !File(path).existsSync()) {
+          return const RestoreResult(
+            success: false,
+            errorMessage: 'File could not be read',
+          );
+        }
+        return restoreDatabase(File(path), db);
+      }
+
       final result = await FilePicker.platform.pickFiles(
         dialogTitle: 'Select Euphony Backup File',
         type: FileType.any,

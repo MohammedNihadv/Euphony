@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'dart:io' show Platform;
 import 'dart:ui';
 
@@ -20,6 +21,7 @@ import '../features/player/queue_sheet.dart';
 import '../features/settings/settings_provider.dart';
 import '../playback/desktop_media_controls.dart';
 import '../playback/player_provider.dart';
+import 'update_prompt.dart';
 
 
 class _Dest {
@@ -56,6 +58,13 @@ class _EuphonyShellState extends ConsumerState<EuphonyShell> {
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_handleGlobalKey);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Future<void>.delayed(const Duration(milliseconds: 1200), () {
+        if (mounted) {
+          unawaited(UpdatePrompt.maybePromptOnLaunch(context, ref));
+        }
+      });
+    });
   }
 
   @override

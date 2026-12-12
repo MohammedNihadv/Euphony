@@ -2126,7 +2126,7 @@ class _AppUpdateCardState extends ConsumerState<_AppUpdateCard> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Current Build: v${info?.currentVersion ?? ref.watch(appVersionProvider).asData?.value ?? '1.0.2'}',
+                          'Current Build: v${info?.currentVersion ?? ref.watch(appVersionProvider).asData?.value ?? '...'}',
                           style: const TextStyle(
                             fontWeight: FontWeight.w800,
                             fontSize: 13,
