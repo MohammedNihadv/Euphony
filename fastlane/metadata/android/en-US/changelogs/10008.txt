@@ -1,0 +1,3 @@
+- Multi-OS In-App Updates: Native in-app download and installer launch for Android, Windows, macOS, and Linux.
+- Launch Update Popup: Automatic on-launch update notifications for direct builds (F-Droid builds unchanged).
+- Android Backups & Logs: Switched file picking and saving to Android Storage Access Framework, eliminating storage permission errors.

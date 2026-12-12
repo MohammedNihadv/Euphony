@@ -1,24 +1,24 @@
-## Euphony v1.0.5 — Playback Restoration, Dynamic Client Self-Healing & Mid-Stream Recovery
+## Euphony v1.0.6 — Multi-OS In-App Updates, Launch Update Popups & Permission-Free Android Backups
 
 ### What's New & Improvements
-- **Playback Restoration Across All Platforms** — Replaced broken stream clients (`ANDROID`, `IOS`, and 1 MB-capped `ANDROID_VR`/`androidSdkless` endpoints) with resilient YouTube playback clients (`VISIONOS` & `IOS_PRODUCER`) and automatic visitor-ID refreshing, restoring reliable full-length streaming across Android and desktop.
-- **Dynamic Remote Client Self-Healing** — Added remote `player_clients.json` configuration with 12-hour local caching and automatic fallback refresh on playback failures, so future YouTube client rotations can heal automatically without waiting for a full app update.
-- **Mid-Stream Recovery & StreamProxy Hardening** — Matched `StreamProxy` and offline download `User-Agent` headers to each resolved stream's client tag, added `HEAD` probe support for range streaming, fixed `InnertubeClient` closed-`Dio` errors after settings/region changes, and added automatic mid-track recovery if a stream hits an unexpected `403`.
-- **Liquid Glass Design Alignment** — Aligned remaining architectural documentation and comments with the Liquid Glass visual language.
+- **OS-Aware In-App Updates** — Fixed desktop updates downloading Android APKs in the browser. Windows (`.exe`), macOS (`.dmg`), Linux (`.deb` / `.AppImage`), and Android (ABI-matched `.apk`) now download their native installer directly inside Euphony with live progress (`MB` & `%`) and launch the OS installer automatically.
+- **Automatic Update Popup on Launch** — Non-F-Droid builds now check for new releases once per session on startup and display the update dialog automatically (respecting a 24-hour cooldown when dismissed with **Later**), while F-Droid builds remain strictly update-check-free.
+- **Permission-Free Android Backup & Log Export (SAF)** — Replaced `file_picker` calls on Android with native Storage Access Framework (`ACTION_OPEN_DOCUMENT` / `ACTION_CREATE_DOCUMENT`), fixing `read_external_storage_denied` errors when exporting or restoring backups and exporting diagnostic logs.
+- **Notification Permission Stability** — Deduplicated Android notification permission requests across startup and first playback so concurrent prompts never collide.
 
 ### Downloads & Platform Binaries
 
 | Platform | Direct Download | Install Instructions |
 | :--- | :--- | :--- |
-| 📱 Android (recommended) | [app-arm64-v8a-release.apk](https://github.com/MohammedNihadv/Euphony/releases/download/v1.0.5/app-arm64-v8a-release.apk) | Modern 64-bit phones (2017+) |
-| 📱 Android (legacy) | [app-armeabi-v7a-release.apk](https://github.com/MohammedNihadv/Euphony/releases/download/v1.0.5/app-armeabi-v7a-release.apk) | Older 32-bit devices |
-| 📱 Android (x86) | [app-x86_64-release.apk](https://github.com/MohammedNihadv/Euphony/releases/download/v1.0.5/app-x86_64-release.apk) | Emulators / Chromebooks |
+| 📱 Android (recommended) | [app-arm64-v8a-release.apk](https://github.com/MohammedNihadv/Euphony/releases/download/v1.0.6/app-arm64-v8a-release.apk) | Modern 64-bit phones (2017+) |
+| 📱 Android (legacy) | [app-armeabi-v7a-release.apk](https://github.com/MohammedNihadv/Euphony/releases/download/v1.0.6/app-armeabi-v7a-release.apk) | Older 32-bit devices |
+| 📱 Android (x86) | [app-x86_64-release.apk](https://github.com/MohammedNihadv/Euphony/releases/download/v1.0.6/app-x86_64-release.apk) | Emulators / Chromebooks |
 | 📦 Android (F-Droid) | [F-Droid Repository](https://f-droid.org/en/packages/com.mhdni.euphony/) | Open-source app store with automatic background updates |
-| 🪟 Windows | [euphony-windows-setup.exe](https://github.com/MohammedNihadv/Euphony/releases/download/v1.0.5/euphony-windows-setup.exe) | Run installer |
-| 🐧 Linux (Debian / Ubuntu / Mint) | [euphony-linux-amd64.deb](https://github.com/MohammedNihadv/Euphony/releases/download/v1.0.5/euphony-linux-amd64.deb) | Double-click or `sudo apt install ./euphony-linux-amd64.deb` |
-| 🐧 Linux (Universal AppImage) | [euphony-linux-x86_64.AppImage](https://github.com/MohammedNihadv/Euphony/releases/download/v1.0.5/euphony-linux-x86_64.AppImage) | `chmod +x` then run |
-| 🍏 macOS | [euphony-macos.dmg](https://github.com/MohammedNihadv/Euphony/releases/download/v1.0.5/euphony-macos.dmg) | Open, drag to Applications |
-| 🍎 iOS | [euphony-ios.ipa](https://github.com/MohammedNihadv/Euphony/releases/download/v1.0.5/euphony-ios.ipa) | Sideload (AltStore / Sideloadly) |
+| 🪟 Windows | [euphony-windows-setup.exe](https://github.com/MohammedNihadv/Euphony/releases/download/v1.0.6/euphony-windows-setup.exe) | Run installer |
+| 🐧 Linux (Debian / Ubuntu / Mint) | [euphony-linux-amd64.deb](https://github.com/MohammedNihadv/Euphony/releases/download/v1.0.6/euphony-linux-amd64.deb) | Double-click or `sudo apt install ./euphony-linux-amd64.deb` |
+| 🐧 Linux (Universal AppImage) | [euphony-linux-x86_64.AppImage](https://github.com/MohammedNihadv/Euphony/releases/download/v1.0.6/euphony-linux-x86_64.AppImage) | `chmod +x` then run |
+| 🍏 macOS | [euphony-macos.dmg](https://github.com/MohammedNihadv/Euphony/releases/download/v1.0.6/euphony-macos.dmg) | Open, drag to Applications |
+| 🍎 iOS | [euphony-ios.ipa](https://github.com/MohammedNihadv/Euphony/releases/download/v1.0.6/euphony-ios.ipa) | Sideload (AltStore / Sideloadly) |
 
 ---
 
