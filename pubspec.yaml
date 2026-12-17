@@ -1,7 +1,7 @@
 name: euphony
 description: "Euphony — a music streaming client for Android."
 publish_to: 'none'
-version: 1.0.6+10008
+version: 1.0.7+10009
 
 environment:
   sdk: ^3.12.1

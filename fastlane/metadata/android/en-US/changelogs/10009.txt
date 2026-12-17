@@ -1,0 +1,3 @@
+- Continuous YouTube Streaming Fix: StreamProxy now delivers full continuous HTTP responses while fetching bounded 512 KB chunks upstream, eliminating ~30-second mid-track cutoffs and false end-of-track skips.
+- YouTube Client Priority & Format Reliability: Prioritized IOS_PRODUCER with VISIONOS fallback and updated STANDARD quality selection to avoid 403-blocked Opus formats.
+- Premature Completion Recovery: Early stream EOFs now trigger seamless fallback recovery at the exact playback position instead of skipping to the next song.

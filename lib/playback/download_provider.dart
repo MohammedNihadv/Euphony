@@ -213,7 +213,14 @@ class DownloadedSongsNotifier extends Notifier<List<Song>> {
 
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 20)
+      ..autoUncompress = false
       ..idleTimeout = const Duration(seconds: 30);
+
+    const fallbackUserAgent =
+        'com.google.android.youtube/19.09.37 (Linux; U; Android 11) gzip';
+    var activeUserAgent = (userAgent != null && userAgent.isNotEmpty)
+        ? userAgent
+        : fallbackUserAgent;
 
     final output = outputFile.openWrite();
     var start = 0;
@@ -226,17 +233,20 @@ class DownloadedSongsNotifier extends Notifier<List<Song>> {
           end = totalBytes - 1;
         }
 
-        final req = await client.getUrl(uri);
-        req.headers.set(HttpHeaders.rangeHeader, 'bytes=$start-$end');
-        req.headers.set(
-          HttpHeaders.userAgentHeader,
-          (userAgent != null && userAgent.isNotEmpty)
-              ? userAgent
-              : 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
-                  '(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        );
+        Future<HttpClientResponse> sendChunk(String ua) async {
+          final req = await client.getUrl(uri);
+          req.headers.set(HttpHeaders.rangeHeader, 'bytes=$start-$end');
+          req.headers.set(HttpHeaders.userAgentHeader, ua);
+          return req.close();
+        }
 
-        final res = await req.close();
+        var res = await sendChunk(activeUserAgent);
+        if (res.statusCode == HttpStatus.forbidden &&
+            activeUserAgent != fallbackUserAgent) {
+          await res.drain<void>();
+          activeUserAgent = fallbackUserAgent;
+          res = await sendChunk(activeUserAgent);
+        }
         if (res.statusCode != HttpStatus.ok &&
             res.statusCode != HttpStatus.partialContent) {
           if (start > 0 &&

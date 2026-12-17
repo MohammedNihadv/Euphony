@@ -104,20 +104,12 @@ class PlayerClientProfile {
 }
 
 /// Built-in player client profiles shipped with the app.
+///
+/// Ordered by empirical reliability against YouTube CDN chunk and open-range
+/// checks: `IOS_PRODUCER` delivers unthrottled audio (`itag=140`/`139`) with
+/// 206 responses across full playback, while `VISIONOS` serves as fallback for
+/// tracks restricted on iOS clients.
 const List<PlayerClientProfile> defaultPlayerClients = [
-  PlayerClientProfile(
-    clientName: 'VISIONOS',
-    clientVersion: '1.02',
-    userAgent:
-        'Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) '
-        'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15',
-    deviceMake: 'Apple',
-    deviceModel: 'RealityDevice17,1',
-    osName: 'visionOS',
-    osVersion: '26.5.23O471',
-    host: 'https://www.youtube.com/',
-    requiresFreshVisitorId: true,
-  ),
   PlayerClientProfile(
     clientName: 'IOS_PRODUCER',
     clientVersion: '0.147.945',
@@ -128,6 +120,19 @@ const List<PlayerClientProfile> defaultPlayerClients = [
     deviceModel: 'iPhone16,2',
     osName: 'iPhone',
     osVersion: '18.3.2.22D82',
+    host: 'https://www.youtube.com/',
+    requiresFreshVisitorId: true,
+  ),
+  PlayerClientProfile(
+    clientName: 'VISIONOS',
+    clientVersion: '1.02',
+    userAgent:
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) '
+        'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15',
+    deviceMake: 'Apple',
+    deviceModel: 'RealityDevice17,1',
+    osName: 'visionOS',
+    osVersion: '26.5.23O471',
     host: 'https://www.youtube.com/',
     requiresFreshVisitorId: true,
   ),

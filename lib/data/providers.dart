@@ -39,8 +39,10 @@ SearchHistoryDao searchHistoryDao(Ref ref) =>
 LikedSongsDao likedSongsDao(Ref ref) =>
     LikedSongsDao(ref.watch(databaseProvider));
 
-final isSongLikedProvider =
-    riverpod.StreamProvider.family<bool, String>((ref, id) {
+final isSongLikedProvider = riverpod.StreamProvider.family<bool, String>((
+  ref,
+  id,
+) {
   final dao = ref.watch(likedSongsDaoProvider);
   return dao.watchIsLiked(id);
 });
@@ -68,8 +70,8 @@ class SharedPreferencesPlayerClientConfigStore
     implements PlayerClientConfigStore {
   SharedPreferencesPlayerClientConfigStore(this._prefs);
 
-  static const _profilesKey = 'player_client_config_v1';
-  static const _fetchedAtKey = 'player_client_config_fetched_at_v1';
+  static const _profilesKey = 'player_client_config_v2';
+  static const _fetchedAtKey = 'player_client_config_fetched_at_v2';
 
   final SharedPreferences _prefs;
 
@@ -93,7 +95,10 @@ class SharedPreferencesPlayerClientConfigStore
   ) async {
     await _prefs.setString(
       _profilesKey,
-      json.encode({'version': 1, 'clients': profiles.map((p) => p.toJson()).toList()}),
+      json.encode({
+        'version': 1,
+        'clients': profiles.map((p) => p.toJson()).toList(),
+      }),
     );
     await _prefs.setInt(_fetchedAtKey, fetchedAt.millisecondsSinceEpoch);
   }
@@ -131,14 +136,20 @@ final musicDetailRepositoryProvider = riverpod.Provider<MusicDetailRepository>(
   (ref) => MusicDetailRepository(ref.watch(innertubeClientProvider)),
 );
 
-final songLyricsProvider =
-    riverpod.FutureProvider.family<SongLyrics?, Song>((ref, song) {
+final songLyricsProvider = riverpod.FutureProvider.family<SongLyrics?, Song>((
+  ref,
+  song,
+) {
   return LyricsService.instance.getLyrics(song);
 });
 
-final songDetailsProvider =
-    riverpod.FutureProvider.family<SongDetails?, Song>((ref, song) {
+final songDetailsProvider = riverpod.FutureProvider.family<SongDetails?, Song>((
+  ref,
+  song,
+) {
   final repo = ref.watch(musicDetailRepositoryProvider);
-  return SongDetailsService.instance.getSongDetails(song, musicDetailRepo: repo);
+  return SongDetailsService.instance.getSongDetails(
+    song,
+    musicDetailRepo: repo,
+  );
 });
-

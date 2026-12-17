@@ -257,6 +257,73 @@ void main() {
         isNull,
       );
     });
+
+    test(
+      'STANDARD picks ~128 kbps AAC (itag 140) instead of unstable mid-tier Opus',
+      () {
+        final url = pickAudioStreamUrl(<String, dynamic>{
+          'adaptiveFormats': [
+            <String, dynamic>{
+              'itag': 251,
+              'mimeType': 'audio/webm',
+              'url': 'opus160',
+              'bitrate': 160000,
+            },
+            <String, dynamic>{
+              'itag': 140,
+              'mimeType': 'audio/mp4',
+              'url': 'aac130',
+              'bitrate': 130000,
+            },
+            <String, dynamic>{
+              'itag': 250,
+              'mimeType': 'audio/webm',
+              'url': 'opus79',
+              'bitrate': 79000,
+            },
+            <String, dynamic>{
+              'itag': 139,
+              'mimeType': 'audio/mp4',
+              'url': 'aac48',
+              'bitrate': 48000,
+            },
+          ],
+        }, quality: 'STANDARD');
+        expect(url, 'aac130');
+      },
+    );
+  });
+
+  group('isPrematureCompletion', () {
+    test('detects early cutoff on remote streams as premature', () {
+      expect(
+        isPrematureCompletion(
+          position: const Duration(seconds: 35),
+          duration: const Duration(seconds: 210),
+          isDirect: false,
+        ),
+        isTrue,
+      );
+    });
+
+    test('treats normal track end and local direct files as complete', () {
+      expect(
+        isPrematureCompletion(
+          position: const Duration(seconds: 204),
+          duration: const Duration(seconds: 210),
+          isDirect: false,
+        ),
+        isFalse,
+      );
+      expect(
+        isPrematureCompletion(
+          position: const Duration(seconds: 35),
+          duration: const Duration(seconds: 210),
+          isDirect: true,
+        ),
+        isFalse,
+      );
+    });
   });
 
   group('ResolvedStream', () {
@@ -282,102 +349,164 @@ void main() {
   });
 
   group('StreamProxy', () {
-    test('handles HEAD and caps GET chunks to 512 KB', () async {
-      final payload = List<int>.generate(700 * 1024, (i) => i % 251);
-      final upstream = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-      addTearDown(() => upstream.close(force: true));
-      String? seenUserAgent;
+    test(
+      'handles HEAD, seeks with 206, and streams full GET while bounding upstream chunks <= 512 KB',
+      () async {
+        final payload = List<int>.generate(700 * 1024, (i) => i % 251);
+        final upstream = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        addTearDown(() => upstream.close(force: true));
+        String? seenUserAgent;
+        final upstreamRanges = <String>[];
 
-      upstream.listen((req) async {
-        seenUserAgent = req.headers.value(HttpHeaders.userAgentHeader);
-        final range = req.headers.value(HttpHeaders.rangeHeader) ?? '';
-        final m = RegExp(r'bytes=(\d+)-(\d+)').firstMatch(range);
-        final start = int.parse(m!.group(1)!);
-        final end = int.parse(m.group(2)!);
-        final slice = payload.sublist(start, end + 1);
-        req.response.statusCode = HttpStatus.partialContent;
-        req.response.headers.set(HttpHeaders.contentTypeHeader, 'audio/mp4');
-        req.response.headers.set(
-          HttpHeaders.contentRangeHeader,
-          'bytes $start-$end/${payload.length}',
-        );
-        req.response.headers.set(
-          HttpHeaders.contentLengthHeader,
-          slice.length.toString(),
-        );
-        req.response.add(slice);
-        await req.response.close();
-      });
-
-      final proxy = await StreamProxy.start();
-      final localUrl = proxy.localUrlFor(
-        'http://127.0.0.1:${upstream.port}/audio?clen=${payload.length}',
-        userAgent: 'CustomClientUA/1.0',
-      );
-
-      final client = HttpClient();
-      addTearDown(client.close);
-
-      final headReq = await client.headUrl(Uri.parse(localUrl));
-      final headRes = await headReq.close();
-      final headBytes = await headRes.fold<int>(0, (sum, b) => sum + b.length);
-      expect(headRes.statusCode, HttpStatus.ok);
-      expect(
-        headRes.headers.value(HttpHeaders.contentLengthHeader),
-        payload.length.toString(),
-      );
-      expect(headBytes, 0);
-
-      final getReq = await client.getUrl(Uri.parse(localUrl));
-      final getRes = await getReq.close();
-      final chunks = await getRes.toList();
-      final totalRead = chunks.fold<int>(0, (sum, c) => sum + c.length);
-      expect(getRes.statusCode, HttpStatus.partialContent);
-      expect(totalRead, 512 * 1024);
-      expect(seenUserAgent, 'CustomClientUA/1.0');
-    });
-
-    test('retries with default User-Agent when custom User-Agent hits 403', () async {
-      final seenUas = <String>[];
-      final payload = List<int>.generate(64, (i) => i);
-      final upstream = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-      addTearDown(() => upstream.close(force: true));
-
-      upstream.listen((req) async {
-        final ua = req.headers.value(HttpHeaders.userAgentHeader) ?? '';
-        seenUas.add(ua);
-        if (ua == 'RejectedCustomUA/1.0') {
-          req.response.statusCode = HttpStatus.forbidden;
+        upstream.listen((req) async {
+          seenUserAgent = req.headers.value(HttpHeaders.userAgentHeader);
+          final range = req.headers.value(HttpHeaders.rangeHeader) ?? '';
+          upstreamRanges.add(range);
+          final m = RegExp(r'bytes=(\d+)-(\d+)').firstMatch(range);
+          final start = int.parse(m!.group(1)!);
+          final end = int.parse(m.group(2)!);
+          expect(end - start + 1, lessThanOrEqualTo(512 * 1024));
+          final slice = payload.sublist(start, end + 1);
+          req.response.statusCode = HttpStatus.partialContent;
+          req.response.headers.set(HttpHeaders.contentTypeHeader, 'audio/mp4');
+          req.response.headers.set(
+            HttpHeaders.contentRangeHeader,
+            'bytes $start-$end/${payload.length}',
+          );
+          req.response.headers.set(
+            HttpHeaders.contentLengthHeader,
+            slice.length.toString(),
+          );
+          req.response.add(slice);
           await req.response.close();
-          return;
-        }
-        req.response.statusCode = HttpStatus.partialContent;
-        req.response.headers.set(HttpHeaders.contentTypeHeader, 'audio/webm');
-        req.response.headers.set(
-          HttpHeaders.contentRangeHeader,
-          'bytes 0-63/64',
+        });
+
+        final proxy = await StreamProxy.start();
+        final localUrl = proxy.localUrlFor(
+          'http://127.0.0.1:${upstream.port}/audio?clen=${payload.length}',
+          userAgent: 'CustomClientUA/1.0',
         );
-        req.response.headers.set(HttpHeaders.contentLengthHeader, '64');
-        req.response.add(payload);
-        await req.response.close();
-      });
 
-      final proxy = await StreamProxy.start();
-      final localUrl = proxy.localUrlFor(
-        'http://127.0.0.1:${upstream.port}/audio?clen=64&c=VISIONOS',
-        userAgent: 'RejectedCustomUA/1.0',
-      );
+        final client = HttpClient();
+        addTearDown(client.close);
 
-      final client = HttpClient();
-      addTearDown(client.close);
-      final res = await (await client.getUrl(Uri.parse(localUrl))).close();
-      final body = await res.fold<List<int>>([], (acc, c) => acc..addAll(c));
-      expect(res.statusCode, HttpStatus.partialContent);
-      expect(body, payload);
-      expect(seenUas, [
-        'RejectedCustomUA/1.0',
-        'com.google.android.youtube/19.09.37 (Linux; U; Android 11) gzip',
-      ]);
-    });
+        final headReq = await client.headUrl(Uri.parse(localUrl));
+        final headRes = await headReq.close();
+        final headBytes = await headRes.fold<int>(
+          0,
+          (sum, b) => sum + b.length,
+        );
+        expect(headRes.statusCode, HttpStatus.ok);
+        expect(
+          headRes.headers.value(HttpHeaders.contentLengthHeader),
+          payload.length.toString(),
+        );
+        expect(headBytes, 0);
+
+        // Full GET: downstream receives complete payload in one continuous 200
+        // response while upstream only ever receives <= 512 KB range requests.
+        upstreamRanges.clear();
+        final getReq = await client.getUrl(Uri.parse(localUrl));
+        final getRes = await getReq.close();
+        final body = await getRes.fold<List<int>>(
+          [],
+          (acc, c) => acc..addAll(c),
+        );
+        expect(getRes.statusCode, HttpStatus.ok);
+        expect(
+          getRes.headers.value(HttpHeaders.contentLengthHeader),
+          payload.length.toString(),
+        );
+        expect(body.length, payload.length);
+        expect(body, payload);
+        expect(upstreamRanges, [
+          'bytes=0-${512 * 1024 - 1}',
+          'bytes=${512 * 1024}-${payload.length - 1}',
+        ]);
+        expect(seenUserAgent, 'CustomClientUA/1.0');
+
+        // Explicit open-ended seek range: downstream receives 206 covering
+        // the full remaining range without stopping at 512 KB.
+        const seekStart = 100000;
+        final rangeReq = await client.getUrl(Uri.parse(localUrl));
+        rangeReq.headers.set(HttpHeaders.rangeHeader, 'bytes=$seekStart-');
+        final rangeRes = await rangeReq.close();
+        final rangedBody = await rangeRes.fold<List<int>>(
+          [],
+          (acc, c) => acc..addAll(c),
+        );
+        expect(rangeRes.statusCode, HttpStatus.partialContent);
+        expect(
+          rangeRes.headers.value(HttpHeaders.contentRangeHeader),
+          'bytes $seekStart-${payload.length - 1}/${payload.length}',
+        );
+        expect(rangedBody, payload.sublist(seekStart));
+      },
+    );
+
+    test(
+      'retries with default UA on 403 and recovers transient 503 mid-stream',
+      () async {
+        final seenUas = <String>[];
+        final payload = List<int>.generate(600 * 1024, (i) => i % 251);
+        final upstream = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        addTearDown(() => upstream.close(force: true));
+        var secondChunkAttempts = 0;
+
+        upstream.listen((req) async {
+          final ua = req.headers.value(HttpHeaders.userAgentHeader) ?? '';
+          seenUas.add(ua);
+          if (ua == 'RejectedCustomUA/1.0') {
+            req.response.statusCode = HttpStatus.forbidden;
+            await req.response.close();
+            return;
+          }
+          final range = req.headers.value(HttpHeaders.rangeHeader) ?? '';
+          final m = RegExp(r'bytes=(\d+)-(\d+)').firstMatch(range);
+          final start = int.parse(m!.group(1)!);
+          final end = int.parse(m.group(2)!);
+          if (start > 0 && secondChunkAttempts == 0) {
+            secondChunkAttempts++;
+            req.response.statusCode = HttpStatus.serviceUnavailable;
+            await req.response.close();
+            return;
+          }
+          final slice = payload.sublist(start, end + 1);
+          req.response.statusCode = HttpStatus.partialContent;
+          req.response.headers.set(HttpHeaders.contentTypeHeader, 'audio/webm');
+          req.response.headers.set(
+            HttpHeaders.contentRangeHeader,
+            'bytes $start-$end/${payload.length}',
+          );
+          req.response.headers.set(
+            HttpHeaders.contentLengthHeader,
+            slice.length.toString(),
+          );
+          req.response.add(slice);
+          await req.response.close();
+        });
+
+        final proxy = await StreamProxy.start();
+        final localUrl = proxy.localUrlFor(
+          'http://127.0.0.1:${upstream.port}/audio?clen=${payload.length}&c=VISIONOS',
+          userAgent: 'RejectedCustomUA/1.0',
+        );
+
+        final client = HttpClient();
+        addTearDown(client.close);
+        final res = await (await client.getUrl(Uri.parse(localUrl))).close();
+        final body = await res.fold<List<int>>([], (acc, c) => acc..addAll(c));
+        expect(res.statusCode, HttpStatus.ok);
+        expect(body.length, payload.length);
+        expect(body, payload);
+        expect(secondChunkAttempts, 1);
+        expect(seenUas, [
+          'RejectedCustomUA/1.0',
+          'com.google.android.youtube/19.09.37 (Linux; U; Android 11) gzip',
+          'com.google.android.youtube/19.09.37 (Linux; U; Android 11) gzip',
+          'com.google.android.youtube/19.09.37 (Linux; U; Android 11) gzip',
+        ]);
+      },
+    );
   });
 }
