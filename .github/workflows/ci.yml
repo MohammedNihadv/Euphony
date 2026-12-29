@@ -332,19 +332,18 @@ jobs:
           body_path: RELEASE_NOTES.md
           generate_release_notes: false
 
-      - name: Update Homebrew tap cask
-        if: ${{ secrets.HOMEBREW_TAP_TOKEN != '' }}
+      - name: Update Homebrew Cask in main branch
         env:
-          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
           TAG_NAME: ${{ github.ref_name }}
         run: |
           VERSION="${TAG_NAME#v}"
           SHA=$(sha256sum dist/euphony-macos/euphony-macos.dmg | awk '{print $1}')
-          git clone "https://x-access-token:${TAP_TOKEN}@github.com/MohammedNihadv/homebrew-tap.git" homebrew-tap
-          cd homebrew-tap
+          git fetch origin main
+          git checkout -B main origin/main
           sed -i "s|version \".*\"|version \"${VERSION}\"|" Casks/euphony.rb
           sed -i "s|sha256 \".*\"|sha256 \"${SHA}\"|" Casks/euphony.rb
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "chore(cask): update euphony to v${VERSION}" || exit 0
-          git push origin main
+          git add Casks/euphony.rb
+          git commit -m "chore(cask): update euphony to v${VERSION}" || exit 0
+          git push origin main || echo "Branch protection prevented direct push; update Casks/euphony.rb via PR."
