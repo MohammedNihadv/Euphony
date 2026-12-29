@@ -32,6 +32,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - run: flutter gen-l10n
       - run: dart run build_runner build --delete-conflicting-outputs
       - name: Pre-download and extract smtc_windows binary bundle
         shell: pwsh
@@ -68,6 +69,15 @@ jobs:
             Write-Error "MD5 mismatch for mpv bundle: $md5"
           }
       - run: flutter build windows --release --dart-define=ENABLE_UPDATES=true
+      - name: Verify MSVC runtime DLLs are bundled
+        shell: pwsh
+        run: |
+          $releaseDir = "build/windows/x64/runner/Release"
+          foreach ($dll in @("msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll")) {
+            if (-not (Test-Path (Join-Path $releaseDir $dll))) {
+              Write-Error "Missing required runtime DLL in release bundle: $dll"
+            }
+          }
       - name: Build Inno Setup Installer
         shell: pwsh
         run: |
@@ -99,6 +109,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - run: flutter gen-l10n
       - run: dart run build_runner build --delete-conflicting-outputs
       - run: flutter build linux --release --dart-define=ENABLE_UPDATES=true
       - name: Package
@@ -121,6 +132,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - run: flutter gen-l10n
       - run: dart run build_runner build --delete-conflicting-outputs
       - run: flutter build macos --release --dart-define=ENABLE_UPDATES=true
       - name: Package
@@ -144,6 +156,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - run: flutter gen-l10n
       - run: dart run build_runner build --delete-conflicting-outputs
       - name: Build iOS (no code signing)
         run: flutter build ios --release --no-codesign

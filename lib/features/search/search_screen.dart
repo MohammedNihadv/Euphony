@@ -19,6 +19,7 @@ import '../../domain/music_item.dart';
 import '../../domain/playlist.dart';
 import '../../domain/search_results.dart';
 import '../../domain/song.dart';
+import '../../l10n/l10n.dart';
 import '../../playback/player_provider.dart';
 import '../common/song_options_sheet.dart';
 import '../settings/log_exporter.dart';
@@ -239,15 +240,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
-        title: const EuphonyPageCapsule(
-          label: 'Explore',
+        title: EuphonyPageCapsule(
+          label: context.l10n.navExplore,
           icon: Icons.search_rounded,
         ),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: EuphonyGlassIconButton(
-              tooltip: 'Settings',
+              tooltip: context.l10n.navSettings,
               icon: Icons.tune_rounded,
               iconSize: 20,
               onPressed: () => _showSettingsSheet(context),
@@ -344,7 +345,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                   ),
                                   controller: _controller,
                                   focusNode: _focusNode,
-                                  hintText: 'Songs, albums, artists...',
+                                  hintText: context.l10n.searchHint,
                                   hintStyle: WidgetStatePropertyAll(
                                     TextStyle(
                                       fontSize: 13.5,
@@ -373,7 +374,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                       IconButton(
                                         visualDensity: VisualDensity.compact,
                                         iconSize: 18,
-                                        tooltip: 'Clear',
+                                        tooltip: context.l10n.actionClear,
                                         icon: const Icon(Icons.close_rounded),
                                         onPressed: _clearSearch,
                                       ),
@@ -803,10 +804,7 @@ class _SearchLanding extends ConsumerWidget {
       behavior: HitTestBehavior.opaque,
       onTap: () => onSelected(item.title),
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 14,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
           color: item.color,
           borderRadius: BorderRadius.circular(16),
@@ -829,10 +827,11 @@ class _SearchLanding extends ConsumerWidget {
                 child: Icon(
                   item.icon,
                   size: 58,
-                  color: (item.color.computeLuminance() > 0.5
-                          ? const Color(0xFF0D0D14)
-                          : Colors.white)
-                      .withValues(alpha: 0.22),
+                  color:
+                      (item.color.computeLuminance() > 0.5
+                              ? const Color(0xFF0D0D14)
+                              : Colors.white)
+                          .withValues(alpha: 0.22),
                 ),
               ),
             ),
@@ -981,10 +980,7 @@ class _ResultSlivers extends StatelessWidget {
                                       : Colors.black.withValues(alpha: 0.05)),
                             borderRadius: BorderRadius.circular(14),
                             border: isSelected
-                                ? Border.all(
-                                    color: EuBrutal.accent,
-                                    width: 1.0,
-                                  )
+                                ? Border.all(color: EuBrutal.accent, width: 1.0)
                                 : null,
                             boxShadow: isSelected
                                 ? [
@@ -1155,7 +1151,9 @@ class _DesktopItemCardState extends ConsumerState<_DesktopItemCard> {
             boxShadow: _hovered ? EuBrutal.smHardShadow : null,
           ),
           child: Column(
-            crossAxisAlignment: isArtist ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+            crossAxisAlignment: isArtist
+                ? CrossAxisAlignment.center
+                : CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Center(
@@ -1164,7 +1162,9 @@ class _DesktopItemCardState extends ConsumerState<_DesktopItemCard> {
                     child: Container(
                       decoration: BoxDecoration(
                         shape: isArtist ? BoxShape.circle : BoxShape.rectangle,
-                        borderRadius: isArtist ? null : BorderRadius.circular(10),
+                        borderRadius: isArtist
+                            ? null
+                            : BorderRadius.circular(10),
                       ),
                       child: ClipRRect(
                         borderRadius: isArtist
@@ -1174,10 +1174,17 @@ class _DesktopItemCardState extends ConsumerState<_DesktopItemCard> {
                             ? Image.network(
                                 _artworkUrlFor(item)!,
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) =>
-                                    Icon(isArtist ? Icons.person_rounded : Icons.album_rounded),
+                                errorBuilder: (_, _, _) => Icon(
+                                  isArtist
+                                      ? Icons.person_rounded
+                                      : Icons.album_rounded,
+                                ),
                               )
-                            : Icon(isArtist ? Icons.person_rounded : Icons.album_rounded),
+                            : Icon(
+                                isArtist
+                                    ? Icons.person_rounded
+                                    : Icons.album_rounded,
+                              ),
                       ),
                     ),
                   ),
@@ -1627,8 +1634,8 @@ class _SettingsSheet extends ConsumerWidget {
           decoration: BoxDecoration(
             color: isDark
                 ? (theme.amoled
-                    ? Colors.black.withValues(alpha: 0.96)
-                    : const Color(0xFF13131E).withValues(alpha: 0.96))
+                      ? Colors.black.withValues(alpha: 0.96)
+                      : const Color(0xFF13131E).withValues(alpha: 0.96))
                 : Colors.white.withValues(alpha: 0.96),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
             border: Border(
@@ -1745,7 +1752,8 @@ class _SettingsSheet extends ConsumerWidget {
                           title: 'System',
                           icon: Icons.brightness_auto_rounded,
                           isSelected: theme.mode == ThemeMode.system,
-                          onTap: () => themeController.setMode(ThemeMode.system),
+                          onTap: () =>
+                              themeController.setMode(ThemeMode.system),
                         ),
                         const SizedBox(width: 8),
                         _QuickThemeButton(
@@ -1873,10 +1881,7 @@ class _SettingsSheet extends ConsumerWidget {
 }
 
 class _QuickSettingsCard extends StatelessWidget {
-  const _QuickSettingsCard({
-    required this.isDark,
-    required this.children,
-  });
+  const _QuickSettingsCard({required this.isDark, required this.children});
 
   final bool isDark;
   final List<Widget> children;
@@ -1941,15 +1946,15 @@ class _QuickThemeButton extends StatelessWidget {
             color: isSelected
                 ? EuBrutal.accent
                 : (isDark
-                    ? Colors.white.withValues(alpha: 0.06)
-                    : Colors.white),
+                      ? Colors.white.withValues(alpha: 0.06)
+                      : Colors.white),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: isSelected
                   ? EuBrutal.accent
                   : (isDark
-                      ? Colors.white.withValues(alpha: 0.10)
-                      : Colors.black.withValues(alpha: 0.08)),
+                        ? Colors.white.withValues(alpha: 0.10)
+                        : Colors.black.withValues(alpha: 0.08)),
               width: 1.2,
             ),
             boxShadow: isSelected

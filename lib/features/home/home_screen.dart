@@ -11,6 +11,7 @@ import '../../design/tokens/brutal.dart';
 import '../../design/tokens/tokens.dart';
 import '../../design/widgets/brand_badge.dart';
 import '../../domain/music_item.dart';
+import '../../l10n/l10n.dart';
 import '../../playback/player_provider.dart';
 import '../common/song_options_sheet.dart';
 import '../settings/settings_provider.dart';
@@ -64,12 +65,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   String _selectedCategory = 'All';
 
-  String _greetingMessage() {
+  String _greetingMessage(BuildContext context) {
     final hour = DateTime.now().hour;
-    if (hour < 12) return 'Good Morning';
-    if (hour < 17) return 'Good Afternoon';
-    if (hour < 21) return 'Good Evening';
-    return 'Good Night';
+    final l10n = context.l10n;
+    if (hour < 12) return l10n.greetingMorning;
+    if (hour < 17) return l10n.greetingAfternoon;
+    if (hour < 21) return l10n.greetingEvening;
+    return l10n.greetingNight;
   }
 
   @override
@@ -101,8 +103,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
-        title: const EuphonyPageCapsule(
-          label: 'Home',
+        title: EuphonyPageCapsule(
+          label: context.l10n.navHome,
           icon: Icons.home_rounded,
         ),
         actions: [
@@ -110,7 +112,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             padding: const EdgeInsets.only(right: 16),
             child: EuphonyGlassIconButton(
               icon: Icons.settings_outlined,
-              tooltip: 'Settings',
+              tooltip: context.l10n.navSettings,
               onPressed: () => context.go('/settings'),
             ),
           ),
@@ -150,13 +152,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       ),
                       child: Row(
                         children: [
-                          _buildCategoryChip('All'),
+                          _buildCategoryChip('All', context.l10n.homeFilterAll),
                           const SizedBox(width: EuSpace.sm),
-                          _buildCategoryChip('Music'),
+                          _buildCategoryChip(
+                            'Music',
+                            context.l10n.homeFilterMusic,
+                          ),
                           const SizedBox(width: EuSpace.sm),
-                          _buildCategoryChip('Playlists'),
+                          _buildCategoryChip(
+                            'Playlists',
+                            context.l10n.homeFilterPlaylists,
+                          ),
                           const SizedBox(width: EuSpace.sm),
-                          _buildCategoryChip('New Releases'),
+                          _buildCategoryChip(
+                            'New Releases',
+                            context.l10n.homeFilterNewReleases,
+                          ),
                         ],
                       ),
                     ),
@@ -173,7 +184,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           const Duration(minutes: 1),
                         ),
                         builder: (context, _) => _HeroBanner(
-                          greeting: _greetingMessage(),
+                          greeting: _greetingMessage(context),
                           region: currentRegion,
                         ),
                       ),
@@ -203,7 +214,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             FilledButton.icon(
                               onPressed: _loadHomeFeed,
                               icon: const Icon(Icons.refresh),
-                              label: const Text('Try Again'),
+                              label: Text(context.l10n.actionTryAgain),
                             ),
                           ],
                         ),
@@ -251,8 +262,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     );
   }
 
-  Widget _buildCategoryChip(String label) {
-    final isSelected = _selectedCategory == label;
+  Widget _buildCategoryChip(String key, String label) {
+    final isSelected = _selectedCategory == key;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
@@ -260,7 +271,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       behavior: HitTestBehavior.opaque,
       onTap: () {
         HapticFeedback.selectionClick();
-        setState(() => _selectedCategory = label);
+        setState(() => _selectedCategory = key);
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
@@ -437,7 +448,7 @@ class _HeroBannerState extends State<_HeroBanner>
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            'Curated for ${widget.region} · Live releases',
+                            context.l10n.homeCuratedBanner(widget.region),
                             style: theme.textTheme.bodyMedium?.copyWith(
                               color: EuBrutal.onAccent.withValues(alpha: 0.95),
                               fontWeight: FontWeight.w700,
@@ -1135,118 +1146,128 @@ class _FeaturedChartsCarouselState extends State<_FeaturedChartsCarousel> {
                         );
                       },
                       child: Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: card.gradient,
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(18),
-                      boxShadow: [
-                        BoxShadow(
-                          color: card.gradient.first.withValues(alpha: 0.35),
-                          offset: const Offset(0, 6),
-                          blurRadius: 16,
-                          spreadRadius: -2,
-                        ),
-                      ],
-                    ),
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.22),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  card.badge,
-                                  style: const TextStyle(
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: 0.8,
-                                    color: Colors.white,
-                                  ),
-                                ),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: card.gradient,
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(18),
+                          boxShadow: [
+                            BoxShadow(
+                              color: card.gradient.first.withValues(
+                                alpha: 0.35,
                               ),
-                              Column(
+                              offset: const Offset(0, 6),
+                              blurRadius: 16,
+                              spreadRadius: -2,
+                            ),
+                          ],
+                        ),
+                        padding: const EdgeInsets.all(16),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text(
-                                    card.title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w900,
-                                      color: Colors.white,
-                                      letterSpacing: -0.3,
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
                                     ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    card.subtitle,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
+                                    decoration: BoxDecoration(
                                       color: Colors.white.withValues(
-                                        alpha: 0.82,
+                                        alpha: 0.22,
+                                      ),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      card.badge,
+                                      style: const TextStyle(
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: 0.8,
+                                        color: Colors.white,
                                       ),
                                     ),
                                   ),
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        card.title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.w900,
+                                          color: Colors.white,
+                                          letterSpacing: -0.3,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        card.subtitle,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: Colors.white.withValues(
+                                            alpha: 0.82,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.play_circle_fill_rounded,
+                                        size: 16,
+                                        color: Colors.white,
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        card.tagline,
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ],
                               ),
-                              Row(
-                                children: [
-                                  const Icon(
-                                    Icons.play_circle_fill_rounded,
-                                    size: 16,
-                                    color: Colors.white,
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    card.tagline,
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w800,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ],
+                            ),
+                            Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.18),
+                                shape: BoxShape.circle,
                               ),
-                            ],
-                          ),
+                              child: Icon(
+                                card.icon,
+                                size: 26,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
                         ),
-                        Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.18),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(card.icon, size: 26, color: Colors.white),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
+                  );
+                },
+              ),
+            ),
+          ],
+        );
       },
     );
   }

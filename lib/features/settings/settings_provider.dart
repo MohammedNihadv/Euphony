@@ -19,6 +19,7 @@ class SettingsState {
     this.audioPitch = 1.0,
     this.audioDspPreset = 'normal',
     this.closeToTray = false,
+    this.appLocale,
   });
 
   final String audioQuality;
@@ -34,6 +35,7 @@ class SettingsState {
   final double audioPitch;
   final String audioDspPreset;
   final bool closeToTray;
+  final String? appLocale;
 
   SettingsState copyWith({
     String? audioQuality,
@@ -49,6 +51,8 @@ class SettingsState {
     double? audioPitch,
     String? audioDspPreset,
     bool? closeToTray,
+    String? appLocale,
+    bool clearAppLocale = false,
   }) => SettingsState(
     audioQuality: audioQuality ?? this.audioQuality,
     autoPlaySimilar: autoPlaySimilar ?? this.autoPlaySimilar,
@@ -64,6 +68,7 @@ class SettingsState {
     audioPitch: audioPitch ?? this.audioPitch,
     audioDspPreset: audioDspPreset ?? this.audioDspPreset,
     closeToTray: closeToTray ?? this.closeToTray,
+    appLocale: clearAppLocale ? null : (appLocale ?? this.appLocale),
   );
 }
 
@@ -85,6 +90,7 @@ class SettingsController extends Notifier<SettingsState> {
       audioPitch: repo.audioPitch,
       audioDspPreset: repo.audioDspPreset,
       closeToTray: repo.closeToTray,
+      appLocale: repo.appLocale,
     );
   }
 
@@ -151,6 +157,13 @@ class SettingsController extends Notifier<SettingsState> {
   void setCloseToTray(bool value) {
     ref.read(settingsRepositoryProvider).setCloseToTray(value);
     state = state.copyWith(closeToTray: value);
+  }
+
+  void setAppLocale(String? languageCode) {
+    ref.read(settingsRepositoryProvider).setAppLocale(languageCode);
+    state = (languageCode == null || languageCode.isEmpty)
+        ? state.copyWith(clearAppLocale: true)
+        : state.copyWith(appLocale: languageCode);
   }
 }
 

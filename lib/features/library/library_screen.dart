@@ -11,12 +11,14 @@ import '../../design/tokens/tokens.dart';
 import '../../design/widgets/brand_badge.dart';
 import '../../domain/artist_ref.dart';
 import '../../domain/song.dart';
+import '../../l10n/l10n.dart';
 import '../../playback/download_provider.dart';
 import '../../playback/player_provider.dart';
 
-final librarySelectedTabProvider = NotifierProvider<LibrarySelectedTabNotifier, int>(
-  LibrarySelectedTabNotifier.new,
-);
+final librarySelectedTabProvider =
+    NotifierProvider<LibrarySelectedTabNotifier, int>(
+      LibrarySelectedTabNotifier.new,
+    );
 
 class LibrarySelectedTabNotifier extends Notifier<int> {
   @override
@@ -46,7 +48,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
     );
     _tabController.addListener(() {
       if (!_tabController.indexIsChanging) {
-        ref.read(librarySelectedTabProvider.notifier).selectTab(_tabController.index);
+        ref
+            .read(librarySelectedTabProvider.notifier)
+            .selectTab(_tabController.index);
       }
     });
   }
@@ -78,8 +82,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
-        title: const EuphonyPageCapsule(
-          label: 'Library',
+        title: EuphonyPageCapsule(
+          label: context.l10n.navLibrary,
           icon: Icons.my_library_music_rounded,
         ),
         bottom: TabBar(
@@ -111,18 +115,27 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen>
           ),
           labelColor: Colors.white,
           unselectedLabelColor: isDark ? Colors.white60 : Colors.black54,
-          tabs: const [
-            Tab(icon: Icon(Icons.favorite_rounded, size: 18), text: 'Liked'),
+          tabs: [
             Tab(
-              icon: Icon(Icons.download_done_rounded, size: 18),
-              text: 'Downloads',
+              icon: const Icon(Icons.favorite_rounded, size: 18),
+              text: context.l10n.libraryTabLiked,
             ),
             Tab(
-              icon: Icon(Icons.queue_music_rounded, size: 18),
-              text: 'Playlists',
+              icon: const Icon(Icons.download_done_rounded, size: 18),
+              text: context.l10n.libraryTabDownloads,
             ),
-            Tab(icon: Icon(Icons.album_rounded, size: 18), text: 'Albums'),
-            Tab(icon: Icon(Icons.history_rounded, size: 18), text: 'History'),
+            Tab(
+              icon: const Icon(Icons.queue_music_rounded, size: 18),
+              text: context.l10n.libraryTabPlaylists,
+            ),
+            Tab(
+              icon: const Icon(Icons.album_rounded, size: 18),
+              text: context.l10n.searchTypeAlbum,
+            ),
+            Tab(
+              icon: const Icon(Icons.history_rounded, size: 18),
+              text: context.l10n.libraryTabHistory,
+            ),
           ],
         ),
       ),
@@ -169,15 +182,15 @@ class _LikedSongsTab extends ConsumerWidget {
                 ),
                 const SizedBox(height: EuSpace.md),
                 Text(
-                  'No liked songs yet',
+                  context.l10n.libraryLikedEmptyTitle,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w900,
                   ),
                 ),
                 const SizedBox(height: EuSpace.xs),
-                const Text(
-                  'Songs you heart will appear right here',
-                  style: TextStyle(fontWeight: FontWeight.w600),
+                Text(
+                  context.l10n.libraryLikedEmptySub,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
               ],
             ),
@@ -259,9 +272,9 @@ class _LikedSongsTab extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Liked Songs',
-                          style: TextStyle(
+                        Text(
+                          context.l10n.libraryLikedTitle,
+                          style: const TextStyle(
                             color: Colors.white,
                             fontSize: 20,
                             fontWeight: FontWeight.w900,
@@ -269,7 +282,7 @@ class _LikedSongsTab extends ConsumerWidget {
                           ),
                         ),
                         Text(
-                          '${songs.length} track${songs.length == 1 ? '' : 's'}',
+                          context.l10n.libraryTrackCount(songs.length),
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.85),
                             fontWeight: FontWeight.w700,
@@ -311,9 +324,9 @@ class _LikedSongsTab extends ConsumerWidget {
                       }
                     },
                     icon: const Icon(Icons.shuffle_rounded, size: 20),
-                    label: const Text(
-                      'SHUFFLE PLAY',
-                      style: TextStyle(
+                    label: Text(
+                      context.l10n.libraryShufflePlay,
+                      style: const TextStyle(
                         fontWeight: FontWeight.w900,
                         letterSpacing: 0.5,
                       ),
@@ -672,8 +685,7 @@ class _SavedPlaylistsTab extends ConsumerWidget {
                     onLongPress: () => _showRenameDialog(
                       context,
                       currentTitle: entry.title,
-                      onRename: (newTitle) =>
-                          dao.rename(entry.id, newTitle),
+                      onRename: (newTitle) => dao.rename(entry.id, newTitle),
                     ),
                     trailing: IconButton(
                       icon: const Icon(Icons.delete_outline, size: 20),
@@ -849,7 +861,9 @@ class _SavedPlaylistsTab extends ConsumerWidget {
                       TextButton(
                         onPressed: () => Navigator.pop(context),
                         style: TextButton.styleFrom(
-                          foregroundColor: isDark ? Colors.white70 : Colors.black54,
+                          foregroundColor: isDark
+                              ? Colors.white70
+                              : Colors.black54,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 16,
                             vertical: 12,
@@ -1034,9 +1048,7 @@ class _LibraryTile extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    final tileColor = isDark
-        ? const Color(0xFF13131E)
-        : Colors.white;
+    final tileColor = isDark ? const Color(0xFF13131E) : Colors.white;
 
     return Container(
       decoration: BoxDecoration(

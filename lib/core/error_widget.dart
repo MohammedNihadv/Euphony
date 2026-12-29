@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../app/router.dart';
 import '../design/tokens/brutal.dart';
 import '../design/tokens/spacing.dart';
+import '../l10n/l10n.dart';
 import 'error_codes.dart';
 
 /// A premium, Neo-Brutalist error view that replaces Flutter's default red screen
@@ -63,7 +64,7 @@ class _EuphonyErrorWidgetState extends State<EuphonyErrorWidget> {
 
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
       SnackBar(
-        content: Text('Copied error report (${_errorInfo.code}) to clipboard!'),
+        content: Text(context.l10n.errorCopiedToast(_errorInfo.code)),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
       ),
@@ -132,9 +133,14 @@ class _EuphonyErrorWidgetState extends State<EuphonyErrorWidget> {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
                       decoration: BoxDecoration(
-                        color: EuBrutal.accent.withValues(alpha: isDark ? 0.22 : 0.12),
+                        color: EuBrutal.accent.withValues(
+                          alpha: isDark ? 0.22 : 0.12,
+                        ),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
                           color: EuBrutal.accent.withValues(alpha: 0.4),
@@ -165,7 +171,10 @@ class _EuphonyErrorWidgetState extends State<EuphonyErrorWidget> {
                     ),
                     const SizedBox(width: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 5,
+                      ),
                       decoration: BoxDecoration(
                         color: (isDark ? Colors.white : Colors.black)
                             .withValues(alpha: 0.06),
@@ -210,12 +219,14 @@ class _EuphonyErrorWidgetState extends State<EuphonyErrorWidget> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: (isDark ? Colors.white : Colors.black)
-                        .withValues(alpha: 0.04),
+                    color: (isDark ? Colors.white : Colors.black).withValues(
+                      alpha: 0.04,
+                    ),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: (isDark ? Colors.white : Colors.black)
-                          .withValues(alpha: 0.06),
+                      color: (isDark ? Colors.white : Colors.black).withValues(
+                        alpha: 0.06,
+                      ),
                     ),
                   ),
                   child: Row(
@@ -283,7 +294,9 @@ class _EuphonyErrorWidgetState extends State<EuphonyErrorWidget> {
                     padding: const EdgeInsets.all(12),
                     constraints: const BoxConstraints(maxHeight: 200),
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF0B0B12) : const Color(0xFFF1F3F6),
+                      color: isDark
+                          ? const Color(0xFF0B0B12)
+                          : const Color(0xFFF1F3F6),
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
                         color: (isDark ? Colors.white : Colors.black)
@@ -326,9 +339,9 @@ class _EuphonyErrorWidgetState extends State<EuphonyErrorWidget> {
                       ),
                       onPressed: _handleRetry,
                       icon: const Icon(Icons.refresh_rounded, size: 18),
-                      label: const Text(
-                        'Reload Screen',
-                        style: TextStyle(fontWeight: FontWeight.w700),
+                      label: Text(
+                        context.l10n.errorReloadScreen,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
 
@@ -352,7 +365,9 @@ class _EuphonyErrorWidgetState extends State<EuphonyErrorWidget> {
                         color: _copied ? Colors.green : null,
                       ),
                       label: Text(
-                        _copied ? 'Report Copied' : 'Copy Error Code',
+                        _copied
+                            ? context.l10n.errorReportCopied
+                            : context.l10n.errorCopyCode,
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ),
@@ -360,7 +375,9 @@ class _EuphonyErrorWidgetState extends State<EuphonyErrorWidget> {
                     // Go Home Action
                     TextButton.icon(
                       style: TextButton.styleFrom(
-                        foregroundColor: isDark ? Colors.white60 : Colors.black54,
+                        foregroundColor: isDark
+                            ? Colors.white60
+                            : Colors.black54,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 12,
@@ -368,7 +385,7 @@ class _EuphonyErrorWidgetState extends State<EuphonyErrorWidget> {
                       ),
                       onPressed: _handleGoHome,
                       icon: const Icon(Icons.home_outlined, size: 18),
-                      label: const Text('Go Home'),
+                      label: Text(context.l10n.actionGoHome),
                     ),
                   ],
                 ),
@@ -381,7 +398,9 @@ class _EuphonyErrorWidgetState extends State<EuphonyErrorWidget> {
 
     if (widget.isFullScreen) {
       return Scaffold(
-        backgroundColor: isDark ? const Color(0xFF0C0C14) : const Color(0xFFF3F4F8),
+        backgroundColor: isDark
+            ? const Color(0xFF0C0C14)
+            : const Color(0xFFF3F4F8),
         body: SafeArea(child: errorContent),
       );
     }
@@ -392,11 +411,7 @@ class _EuphonyErrorWidgetState extends State<EuphonyErrorWidget> {
 
 /// Standalone Full-Page Error Screen suitable for GoRouter [errorBuilder].
 class EuphonyErrorScreen extends StatelessWidget {
-  const EuphonyErrorScreen({
-    super.key,
-    this.error,
-    this.uri,
-  });
+  const EuphonyErrorScreen({super.key, this.error, this.uri});
 
   final Object? error;
   final Uri? uri;
@@ -409,4 +424,3 @@ class EuphonyErrorScreen extends StatelessWidget {
     );
   }
 }
-

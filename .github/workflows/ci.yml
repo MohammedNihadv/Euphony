@@ -33,6 +33,7 @@ jobs:
 
       - name: Generate code and format
         run: |
+          flutter gen-l10n
           dart run build_runner build
           dart format .
 
@@ -75,6 +76,7 @@ jobs:
 
       - name: Generate code for Release build
         run: |
+          flutter gen-l10n
           dart run build_runner build
 
       # Sign every release with one stable key so users can update between
@@ -142,6 +144,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - run: flutter gen-l10n
       - run: dart run build_runner build --delete-conflicting-outputs
       - name: Pre-download and extract smtc_windows binary bundle
         shell: pwsh
@@ -178,6 +181,15 @@ jobs:
             Write-Error "MD5 mismatch for mpv bundle: $md5"
           }
       - run: flutter build windows --release --dart-define=ENABLE_UPDATES=true
+      - name: Verify MSVC runtime DLLs are bundled
+        shell: pwsh
+        run: |
+          $releaseDir = "build/windows/x64/runner/Release"
+          foreach ($dll in @("msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll")) {
+            if (-not (Test-Path (Join-Path $releaseDir $dll))) {
+              Write-Error "Missing required runtime DLL in release bundle: $dll"
+            }
+          }
       - name: Build installer (Inno Setup)
         shell: pwsh
         run: |
@@ -208,6 +220,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - run: flutter gen-l10n
       - run: dart run build_runner build --delete-conflicting-outputs
       - run: flutter build linux --release --dart-define=ENABLE_UPDATES=true
       - name: Build AppImage and Debian package
@@ -236,6 +249,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - run: flutter gen-l10n
       - run: dart run build_runner build --delete-conflicting-outputs
       - run: flutter build macos --release --dart-define=ENABLE_UPDATES=true
       - name: Build DMG
@@ -266,6 +280,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - run: flutter gen-l10n
       - run: dart run build_runner build --delete-conflicting-outputs
       - run: flutter build ios --release --no-codesign
       - name: Package unsigned IPA
@@ -316,3 +331,20 @@ jobs:
           # for the same reason.
           body_path: RELEASE_NOTES.md
           generate_release_notes: false
+
+      - name: Update Homebrew tap cask
+        if: ${{ secrets.HOMEBREW_TAP_TOKEN != '' }}
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          VERSION="${TAG_NAME#v}"
+          SHA=$(sha256sum dist/euphony-macos/euphony-macos.dmg | awk '{print $1}')
+          git clone "https://x-access-token:${TAP_TOKEN}@github.com/MohammedNihadv/homebrew-tap.git" homebrew-tap
+          cd homebrew-tap
+          sed -i "s|version \".*\"|version \"${VERSION}\"|" Casks/euphony.rb
+          sed -i "s|sha256 \".*\"|sha256 \"${SHA}\"|" Casks/euphony.rb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore(cask): update euphony to v${VERSION}" || exit 0
+          git push origin main

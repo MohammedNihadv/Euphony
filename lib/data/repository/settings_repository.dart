@@ -108,8 +108,7 @@ class SettingsRepository {
       _prefs.setDouble(_kAudioPitch, value);
 
   static const _kAudioDspPreset = 'audio_dsp_preset';
-  String get audioDspPreset =>
-      _prefs.getString(_kAudioDspPreset) ?? 'normal';
+  String get audioDspPreset => _prefs.getString(_kAudioDspPreset) ?? 'normal';
   Future<void> setAudioDspPreset(String value) =>
       _prefs.setString(_kAudioDspPreset, value);
 
@@ -117,4 +116,15 @@ class SettingsRepository {
   bool get closeToTray => _prefs.getBool(_kCloseToTray) ?? false;
   Future<void> setCloseToTray(bool value) =>
       _prefs.setBool(_kCloseToTray, value);
+
+  static const _kAppLocale = 'app_locale';
+  String? get appLocale {
+    final code = _prefs.getString(_kAppLocale);
+    return (code == null || code.isEmpty) ? null : code;
+  }
+
+  Future<void> setAppLocale(String? languageCode) =>
+      (languageCode == null || languageCode.isEmpty)
+      ? _prefs.remove(_kAppLocale)
+      : _prefs.setString(_kAppLocale, languageCode);
 }

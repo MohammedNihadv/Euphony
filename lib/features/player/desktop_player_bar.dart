@@ -10,6 +10,7 @@ import '../../data/providers.dart';
 import '../../design/tokens/brutal.dart';
 import '../../design/tokens/tokens.dart';
 import '../../domain/song.dart';
+import '../../l10n/l10n.dart';
 import '../../playback/desktop_media_controls.dart';
 import '../../playback/player_provider.dart';
 import 'lyrics_sheet.dart';
@@ -45,18 +46,25 @@ class _DesktopPlayerBarState extends ConsumerState<DesktopPlayerBar> {
     final bool isPlaying = ref.watch(isPlayingProvider);
     final bool isBuffering = ref.watch(isBufferingProvider);
     final AsyncValue<Duration> positionAsync = ref.watch(trackPositionProvider);
-    final Duration currentPosition = positionAsync.asData?.value ?? Duration.zero;
+    final Duration currentPosition =
+        positionAsync.asData?.value ?? Duration.zero;
     final Duration? totalDuration = ref.watch(totalDurationProvider);
     final bool shuffleEnabled = ref.watch(shuffleModeProvider);
     final LoopMode repeatMode = ref.watch(repeatModeProvider);
     final double volume = ref.watch(playerVolumeProvider);
 
     final Duration effectiveDuration =
-        totalDuration ?? song?.duration ?? const Duration(minutes: 3, seconds: 30);
+        totalDuration ??
+        song?.duration ??
+        const Duration(minutes: 3, seconds: 30);
     final double maxSeconds = effectiveDuration.inMilliseconds / 1000.0;
 
-    final double displayedSeconds = _dragPositionSeconds ??
-        (currentPosition.inMilliseconds / 1000.0).clamp(0.0, maxSeconds > 0 ? maxSeconds : 1.0);
+    final double displayedSeconds =
+        _dragPositionSeconds ??
+        (currentPosition.inMilliseconds / 1000.0).clamp(
+          0.0,
+          maxSeconds > 0 ? maxSeconds : 1.0,
+        );
 
     return ClipRect(
       child: BackdropFilter(
@@ -76,10 +84,7 @@ class _DesktopPlayerBarState extends ConsumerState<DesktopPlayerBar> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               // ── Left: Track info & Like button ──────────────────────
-              SizedBox(
-                width: 280,
-                child: _LeftTrackSection(song: song),
-              ),
+              SizedBox(width: 280, child: _LeftTrackSection(song: song)),
 
               const SizedBox(width: 16),
 
@@ -110,10 +115,7 @@ class _DesktopPlayerBarState extends ConsumerState<DesktopPlayerBar> {
               // ── Right: Volume, Queue, Lyrics, Fullscreen ────────────
               SizedBox(
                 width: 310,
-                child: _RightUtilitySection(
-                  song: song,
-                  volume: volume,
-                ),
+                child: _RightUtilitySection(song: song, volume: volume),
               ),
             ],
           ),
@@ -172,7 +174,7 @@ class _LeftTrackSectionState extends ConsumerState<_LeftTrackSection> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Ready to Play',
+                  context.l10n.playerReadyToPlay,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -184,7 +186,7 @@ class _LeftTrackSectionState extends ConsumerState<_LeftTrackSection> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Select a song or album',
+                  context.l10n.playerSelectPrompt,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -217,7 +219,10 @@ class _LeftTrackSectionState extends ConsumerState<_LeftTrackSection> {
           onEnter: (_) => setState(() => _isHovered = true),
           onExit: (_) => setState(() => _isHovered = false),
           child: GestureDetector(
-            onTap: () => Navigator.of(context, rootNavigator: true).push(buildPlayerRoute()),
+            onTap: () => Navigator.of(
+              context,
+              rootNavigator: true,
+            ).push(buildPlayerRoute()),
             child: Tooltip(
               message: 'Expand player (F)',
               child: AnimatedContainer(
@@ -240,11 +245,13 @@ class _LeftTrackSectionState extends ConsumerState<_LeftTrackSection> {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      if (song.artworkUrl != null && song.artworkUrl!.isNotEmpty)
+                      if (song.artworkUrl != null &&
+                          song.artworkUrl!.isNotEmpty)
                         Image.network(
                           song.artworkUrl!,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => const Icon(Icons.music_note_rounded),
+                          errorBuilder: (_, _, _) =>
+                              const Icon(Icons.music_note_rounded),
                         )
                       else
                         const Icon(Icons.music_note_rounded),
@@ -277,7 +284,10 @@ class _LeftTrackSectionState extends ConsumerState<_LeftTrackSection> {
                 message: song.title,
                 waitDuration: const Duration(milliseconds: 600),
                 child: InkWell(
-                  onTap: () => Navigator.of(context, rootNavigator: true).push(buildPlayerRoute()),
+                  onTap: () => Navigator.of(
+                    context,
+                    rootNavigator: true,
+                  ).push(buildPlayerRoute()),
                   child: Text(
                     song.title,
                     maxLines: 1,
@@ -314,11 +324,17 @@ class _LeftTrackSectionState extends ConsumerState<_LeftTrackSection> {
             final isLiked = isLikedAsync.value ?? false;
             return IconButton(
               icon: Icon(
-                isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                isLiked
+                    ? Icons.favorite_rounded
+                    : Icons.favorite_border_rounded,
                 size: 20,
               ),
-              color: isLiked ? EuBrutal.alert : context.eu.ink.withValues(alpha: 0.7),
-              tooltip: isLiked ? 'Unlike' : 'Like',
+              color: isLiked
+                  ? EuBrutal.alert
+                  : context.eu.ink.withValues(alpha: 0.7),
+              tooltip: isLiked
+                  ? context.l10n.playerUnlike
+                  : context.l10n.playerLike,
               onPressed: () async {
                 try {
                   if (isLiked) {
@@ -391,8 +407,8 @@ class _CenterTransportSection extends ConsumerWidget {
               color: !hasSong
                   ? context.eu.ink.withValues(alpha: 0.25)
                   : (shuffleEnabled
-                      ? EuBrutal.accent
-                      : context.eu.ink.withValues(alpha: 0.6)),
+                        ? EuBrutal.accent
+                        : context.eu.ink.withValues(alpha: 0.6)),
               tooltip: 'Shuffle (S)',
               onPressed: hasSong
                   ? () => ref.read(shuffleModeProvider.notifier).toggle()
@@ -493,8 +509,8 @@ class _CenterTransportSection extends ConsumerWidget {
               color: !hasSong
                   ? context.eu.ink.withValues(alpha: 0.25)
                   : (repeatMode != LoopMode.off
-                      ? EuBrutal.accent
-                      : context.eu.ink.withValues(alpha: 0.6)),
+                        ? EuBrutal.accent
+                        : context.eu.ink.withValues(alpha: 0.6)),
               tooltip: 'Repeat (R)',
               onPressed: hasSong
                   ? () => ref.read(repeatModeProvider.notifier).cycle()
@@ -522,7 +538,9 @@ class _CenterTransportSection extends ConsumerWidget {
                     fontSize: 11,
                     fontFeatures: const [FontFeature.tabularFigures()],
                     fontWeight: FontWeight.w700,
-                    color: context.eu.ink.withValues(alpha: hasSong ? 0.6 : 0.35),
+                    color: context.eu.ink.withValues(
+                      alpha: hasSong ? 0.6 : 0.35,
+                    ),
                   ),
                 ),
               ),
@@ -539,14 +557,16 @@ class _CenterTransportSection extends ConsumerWidget {
                             enabledThumbRadius: 6,
                             elevation: 2,
                           )
-                        : const RoundSliderThumbShape(
-                            enabledThumbRadius: 0,
-                          ),
-                    overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
+                        : const RoundSliderThumbShape(enabledThumbRadius: 0),
+                    overlayShape: const RoundSliderOverlayShape(
+                      overlayRadius: 12,
+                    ),
                     activeTrackColor: hasSong
                         ? EuBrutal.accent
                         : context.eu.divider,
-                    inactiveTrackColor: context.eu.divider.withValues(alpha: 0.4),
+                    inactiveTrackColor: context.eu.divider.withValues(
+                      alpha: 0.4,
+                    ),
                     thumbColor: EuBrutal.accent,
                     overlayColor: EuBrutal.accent.withValues(alpha: 0.2),
                   ),
@@ -579,7 +599,9 @@ class _CenterTransportSection extends ConsumerWidget {
                     fontSize: 11,
                     fontFeatures: const [FontFeature.tabularFigures()],
                     fontWeight: FontWeight.w700,
-                    color: context.eu.ink.withValues(alpha: hasSong ? 0.6 : 0.35),
+                    color: context.eu.ink.withValues(
+                      alpha: hasSong ? 0.6 : 0.35,
+                    ),
                   ),
                 ),
               ),
@@ -596,10 +618,7 @@ class _CenterTransportSection extends ConsumerWidget {
 // ---------------------------------------------------------------------------
 
 class _RightUtilitySection extends ConsumerWidget {
-  const _RightUtilitySection({
-    required this.song,
-    required this.volume,
-  });
+  const _RightUtilitySection({required this.song, required this.volume});
 
   final Song? song;
   final double volume;
@@ -612,8 +631,8 @@ class _RightUtilitySection extends ConsumerWidget {
     final IconData volumeIcon = volume <= 0
         ? Icons.volume_off_rounded
         : volume < 0.4
-            ? Icons.volume_down_rounded
-            : Icons.volume_up_rounded;
+        ? Icons.volume_down_rounded
+        : Icons.volume_up_rounded;
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.end,
@@ -638,7 +657,7 @@ class _RightUtilitySection extends ConsumerWidget {
           padding: const EdgeInsets.all(6),
           constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
           color: context.eu.ink.withValues(alpha: 0.75),
-          tooltip: 'Queue (Q)',
+          tooltip: '${context.l10n.playerQueue} (Q)',
           onPressed: () => showQueueSheet(context),
         ),
 
@@ -653,8 +672,10 @@ class _RightUtilitySection extends ConsumerWidget {
               : context.eu.ink.withValues(alpha: 0.25),
           tooltip: hasSong ? 'Full Player (F)' : null,
           onPressed: hasSong
-              ? () => Navigator.of(context, rootNavigator: true)
-                  .push(buildPlayerRoute())
+              ? () => Navigator.of(
+                  context,
+                  rootNavigator: true,
+                ).push(buildPlayerRoute())
               : null,
         ),
 
@@ -692,7 +713,9 @@ class _RightUtilitySection extends ConsumerWidget {
                 padding: const EdgeInsets.all(6),
                 constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
                 color: context.eu.ink.withValues(alpha: 0.8),
-                tooltip: volume <= 0 ? 'Unmute (M)' : 'Mute (M)',
+                tooltip: volume <= 0
+                    ? '${context.l10n.playerUnmute} (M)'
+                    : '${context.l10n.playerMute} (M)',
                 onPressed: volumeNotifier.toggleMute,
               ),
               SizedBox(
@@ -704,7 +727,9 @@ class _RightUtilitySection extends ConsumerWidget {
                       enabledThumbRadius: 5.5,
                       elevation: 1,
                     ),
-                    overlayShape: const RoundSliderOverlayShape(overlayRadius: 10),
+                    overlayShape: const RoundSliderOverlayShape(
+                      overlayRadius: 10,
+                    ),
                     activeTrackColor: context.eu.ink.withValues(alpha: 0.85),
                     inactiveTrackColor: context.eu.ink.withValues(alpha: 0.18),
                     thumbColor: context.eu.ink,

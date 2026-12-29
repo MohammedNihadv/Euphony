@@ -15,6 +15,7 @@ import '../../design/theme/theme_controller.dart';
 import '../../design/tokens/brutal.dart';
 import '../../design/tokens/tokens.dart';
 import '../../design/widgets/brand_badge.dart';
+import '../../l10n/l10n.dart';
 import 'backup_service.dart';
 import 'log_exporter.dart';
 import 'settings_provider.dart';
@@ -43,8 +44,8 @@ class SettingsScreen extends ConsumerWidget {
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
-        title: const EuphonyPageCapsule(
-          label: 'Settings',
+        title: EuphonyPageCapsule(
+          label: context.l10n.navSettings,
           icon: Icons.tune_rounded,
         ),
       ),
@@ -74,11 +75,11 @@ class SettingsScreen extends ConsumerWidget {
                 _SettingsSectionCard(
                   icon: Icons.auto_awesome_rounded,
                   iconColor: EuBrutal.accent,
-                  title: 'Appearance & Interface',
+                  title: context.l10n.settingsSectionAppearance,
                   children: [
-                    const Text(
-                      'THEME MODE',
-                      style: TextStyle(
+                    Text(
+                      context.l10n.settingsThemeModeHeading,
+                      style: const TextStyle(
                         fontWeight: FontWeight.w900,
                         fontSize: 12,
                         letterSpacing: 0.8,
@@ -88,7 +89,7 @@ class SettingsScreen extends ConsumerWidget {
                     Row(
                       children: [
                         _ThemeModeButton(
-                          title: 'System',
+                          title: context.l10n.settingsThemeSystem,
                           icon: Icons.brightness_auto_rounded,
                           isSelected: theme.mode == ThemeMode.system,
                           onTap: () =>
@@ -96,14 +97,14 @@ class SettingsScreen extends ConsumerWidget {
                         ),
                         const SizedBox(width: 8),
                         _ThemeModeButton(
-                          title: 'Light',
+                          title: context.l10n.settingsThemeLight,
                           icon: Icons.light_mode_rounded,
                           isSelected: theme.mode == ThemeMode.light,
                           onTap: () => themeController.setMode(ThemeMode.light),
                         ),
                         const SizedBox(width: 8),
                         _ThemeModeButton(
-                          title: 'Dark',
+                          title: context.l10n.settingsThemeDark,
                           icon: Icons.dark_mode_rounded,
                           isSelected: theme.mode == ThemeMode.dark,
                           onTap: () => themeController.setMode(ThemeMode.dark),
@@ -111,6 +112,83 @@ class SettingsScreen extends ConsumerWidget {
                       ],
                     ),
                     const SizedBox(height: EuSpace.md),
+                    const Divider(height: 1),
+                    const SizedBox(height: EuSpace.xs),
+
+                    // App Language Selector
+                    Material(
+                      type: MaterialType.transparency,
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: EuBrutal.accent.withValues(alpha: 0.14),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.translate_rounded,
+                            color: EuBrutal.accent,
+                            size: 20,
+                          ),
+                        ),
+                        title: Text(
+                          context.l10n.settingsAppLanguage,
+                          style: const TextStyle(fontWeight: FontWeight.w900),
+                        ),
+                        subtitle: Text(
+                          settings.appLocale == null
+                              ? context.l10n.settingsLanguageSystem
+                              : localeDisplayName(
+                                  Locale(settings.appLocale!),
+                                  systemLabel:
+                                      context.l10n.settingsLanguageSystem,
+                                ),
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        trailing: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? const Color(0x1F252538)
+                                : const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: isDark
+                                  ? Colors.white.withValues(alpha: 0.14)
+                                  : Colors.black.withValues(alpha: 0.1),
+                              width: 1.2,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                (settings.appLocale ?? 'SYS').toUpperCase(),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              const Icon(
+                                Icons.arrow_drop_down_rounded,
+                                size: 16,
+                              ),
+                            ],
+                          ),
+                        ),
+                        onTap: () => _showLanguageDialog(
+                          context,
+                          settings.appLocale,
+                          settingsController,
+                        ),
+                      ),
+                    ),
                     const Divider(height: 1),
                     const SizedBox(height: EuSpace.sm),
 
@@ -122,8 +200,8 @@ class SettingsScreen extends ConsumerWidget {
                       _SettingsSwitchRow(
                         icon: Icons.motion_photos_on_rounded,
                         iconColor: EuBrutal.accent,
-                        title: 'Dynamic Island',
-                        subtitle: 'In-app capsule replaces mini-player',
+                        title: context.l10n.settingsDynamicIsland,
+                        subtitle: context.l10n.settingsDynamicIslandSub,
                         value: settings.dynamicIsland,
                         onChanged: (value) =>
                             settingsController.setDynamicIsland(value),
@@ -136,8 +214,8 @@ class SettingsScreen extends ConsumerWidget {
                     _SettingsSwitchRow(
                       icon: Icons.dark_mode_rounded,
                       iconColor: Colors.amber,
-                      title: 'AMOLED Pure Black',
-                      subtitle: 'True pitch-black theme for OLED screens',
+                      title: context.l10n.settingsAmoled,
+                      subtitle: context.l10n.settingsAmoledSub,
                       value: theme.amoled,
                       onChanged: (value) {
                         themeController.setAmoled(value: value);
@@ -154,13 +232,13 @@ class SettingsScreen extends ConsumerWidget {
                 _SettingsSectionCard(
                   icon: Icons.headphones_rounded,
                   iconColor: const Color(0xFF3B82F6),
-                  title: 'Playback & Audio Engine',
+                  title: context.l10n.settingsSectionPlayback,
                   children: [
                     _SettingsSwitchRow(
                       icon: Icons.data_saver_on_rounded,
                       iconColor: const Color(0xFF10B981),
-                      title: 'Data Saver Mode',
-                      subtitle: 'Optimizes audio for 2G/3G mobile networks',
+                      title: context.l10n.settingsDataSaver,
+                      subtitle: context.l10n.settingsDataSaverSub,
                       value: settings.audioQuality == 'LOW',
                       onChanged: (value) => settingsController.setAudioQuality(
                         value ? 'LOW' : 'HIGH',
@@ -169,9 +247,9 @@ class SettingsScreen extends ConsumerWidget {
                     const Divider(height: 1),
                     const SizedBox(height: EuSpace.sm),
 
-                    const Text(
-                      'AUDIO STREAM QUALITY',
-                      style: TextStyle(
+                    Text(
+                      context.l10n.settingsAudioQualityHeading,
+                      style: const TextStyle(
                         fontWeight: FontWeight.w900,
                         fontSize: 12,
                         letterSpacing: 0.8,
@@ -181,8 +259,8 @@ class SettingsScreen extends ConsumerWidget {
                     Row(
                       children: [
                         _QualityChipButton(
-                          title: 'High',
-                          sub: '256k AAC',
+                          title: context.l10n.settingsQualityHigh,
+                          sub: context.l10n.settingsQualityHighSub,
                           qualityKey: 'HIGH',
                           currentKey: settings.audioQuality,
                           onTap: () =>
@@ -190,8 +268,8 @@ class SettingsScreen extends ConsumerWidget {
                         ),
                         const SizedBox(width: 8),
                         _QualityChipButton(
-                          title: 'Standard',
-                          sub: '128k AAC',
+                          title: context.l10n.settingsQualityStandard,
+                          sub: context.l10n.settingsQualityStandardSub,
                           qualityKey: 'STANDARD',
                           currentKey: settings.audioQuality,
                           onTap: () =>
@@ -199,8 +277,8 @@ class SettingsScreen extends ConsumerWidget {
                         ),
                         const SizedBox(width: 8),
                         _QualityChipButton(
-                          title: 'Data Saver',
-                          sub: '64k Opus',
+                          title: context.l10n.settingsQualityLow,
+                          sub: context.l10n.settingsQualityLowSub,
                           qualityKey: 'LOW',
                           currentKey: settings.audioQuality,
                           onTap: () =>
@@ -217,77 +295,82 @@ class SettingsScreen extends ConsumerWidget {
                       type: MaterialType.transparency,
                       child: ListTile(
                         contentPadding: EdgeInsets.zero,
-                      leading: Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: const Color(
-                            0xFF3B82F6,
-                          ).withValues(alpha: 0.12),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.language_rounded,
-                          color: Color(0xFF3B82F6),
-                          size: 20,
-                        ),
-                      ),
-                      title: const Text(
-                        'Content Region',
-                        style: TextStyle(fontWeight: FontWeight.w900),
-                      ),
-                      subtitle: Text(
-                        'Feed curated for ${settings.contentRegion}',
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                      trailing: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? const Color(0x1F252538)
-                              : const Color(0xFFF1F5F9),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: isDark
-                                ? Colors.white.withValues(alpha: 0.14)
-                                : Colors.black.withValues(alpha: 0.1),
-                            width: 1.2,
+                        leading: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: const Color(
+                              0xFF3B82F6,
+                            ).withValues(alpha: 0.12),
+                            shape: BoxShape.circle,
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(
-                                alpha: isDark ? 0.2 : 0.04,
-                              ),
-                              blurRadius: 4,
-                              offset: const Offset(0, 1),
-                            ),
-                          ],
+                          child: const Icon(
+                            Icons.language_rounded,
+                            color: Color(0xFF3B82F6),
+                            size: 20,
+                          ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              settings.contentRegion.split(' - ').first,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w900,
-                                fontSize: 12,
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            const Icon(Icons.arrow_drop_down_rounded, size: 16),
-                          ],
+                        title: Text(
+                          context.l10n.settingsContentRegion,
+                          style: const TextStyle(fontWeight: FontWeight.w900),
                         ),
-                      ),
-                      onTap: () => _showCountryDialog(
-                        context,
-                        settings.contentRegion,
-                        settingsController,
+                        subtitle: Text(
+                          context.l10n.settingsContentRegionSub(
+                            settings.contentRegion,
+                          ),
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        trailing: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? const Color(0x1F252538)
+                                : const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: isDark
+                                  ? Colors.white.withValues(alpha: 0.14)
+                                  : Colors.black.withValues(alpha: 0.1),
+                              width: 1.2,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(
+                                  alpha: isDark ? 0.2 : 0.04,
+                                ),
+                                blurRadius: 4,
+                                offset: const Offset(0, 1),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                settings.contentRegion.split(' - ').first,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              const Icon(
+                                Icons.arrow_drop_down_rounded,
+                                size: 16,
+                              ),
+                            ],
+                          ),
+                        ),
+                        onTap: () => _showCountryDialog(
+                          context,
+                          settings.contentRegion,
+                          settingsController,
+                        ),
                       ),
                     ),
-                  ),
                     const Divider(height: 1),
                     const SizedBox(height: EuSpace.xs),
 
@@ -295,9 +378,8 @@ class SettingsScreen extends ConsumerWidget {
                     _SettingsSwitchRow(
                       icon: Icons.all_inclusive_rounded,
                       iconColor: Colors.purple,
-                      title: 'Autoplay',
-                      subtitle:
-                          'Keep playing similar tracks when queue finishes',
+                      title: context.l10n.settingsAutoplay,
+                      subtitle: context.l10n.settingsAutoplaySub,
                       value: settings.autoPlaySimilar,
                       onChanged: (value) =>
                           settingsController.setAutoPlaySimilar(value),
@@ -309,9 +391,8 @@ class SettingsScreen extends ConsumerWidget {
                     _SettingsSwitchRow(
                       icon: Icons.graphic_eq_rounded,
                       iconColor: Colors.teal,
-                      title: 'Skip Silence',
-                      subtitle:
-                          'Automatically trim silent gaps at track start and end',
+                      title: context.l10n.settingsSkipSilence,
+                      subtitle: context.l10n.settingsSkipSilenceSub,
                       value: settings.skipSilence,
                       onChanged: (value) =>
                           settingsController.setSkipSilence(value),
@@ -328,7 +409,9 @@ class SettingsScreen extends ConsumerWidget {
                           width: 36,
                           height: 36,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF6366F1).withValues(alpha: 0.12),
+                            color: const Color(
+                              0xFF6366F1,
+                            ).withValues(alpha: 0.12),
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
@@ -386,7 +469,10 @@ class SettingsScreen extends ConsumerWidget {
                                 ),
                               ),
                               const SizedBox(width: 4),
-                              const Icon(Icons.arrow_drop_down_rounded, size: 16),
+                              const Icon(
+                                Icons.arrow_drop_down_rounded,
+                                size: 16,
+                              ),
                             ],
                           ),
                         ),
@@ -409,7 +495,9 @@ class SettingsScreen extends ConsumerWidget {
                           width: 36,
                           height: 36,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEC4899).withValues(alpha: 0.12),
+                            color: const Color(
+                              0xFFEC4899,
+                            ).withValues(alpha: 0.12),
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
@@ -463,7 +551,10 @@ class SettingsScreen extends ConsumerWidget {
                                 ),
                               ),
                               const SizedBox(width: 4),
-                              const Icon(Icons.arrow_drop_down_rounded, size: 16),
+                              const Icon(
+                                Icons.arrow_drop_down_rounded,
+                                size: 16,
+                              ),
                             ],
                           ),
                         ),
@@ -481,9 +572,8 @@ class SettingsScreen extends ConsumerWidget {
                     _SettingsSwitchRow(
                       icon: Icons.bedtime_rounded,
                       iconColor: Colors.indigo,
-                      title: 'Gentle Sleep Fade-Out',
-                      subtitle:
-                          'Gradually attenuates volume over the final 30 seconds before pausing',
+                      title: context.l10n.settingsSleepFade,
+                      subtitle: context.l10n.settingsSleepFadeSub,
                       value: settings.sleepFadeOut,
                       onChanged: (value) =>
                           settingsController.setSleepFadeOut(value),
@@ -491,14 +581,13 @@ class SettingsScreen extends ConsumerWidget {
                   ],
                 ),
 
-
                 const SizedBox(height: EuSpace.lg),
 
                 // ---------------- 4. Storage, Cache & Data Card ----------------
                 _SettingsSectionCard(
                   icon: Icons.folder_special_rounded,
                   iconColor: const Color(0xFFF59E0B),
-                  title: 'Storage & Diagnostics',
+                  title: context.l10n.settingsSectionStorage,
                   children: [
                     Material(
                       type: MaterialType.transparency,
@@ -519,13 +608,13 @@ class SettingsScreen extends ConsumerWidget {
                             size: 20,
                           ),
                         ),
-                        title: const Text(
-                          'Clear Cache',
-                          style: TextStyle(fontWeight: FontWeight.w900),
+                        title: Text(
+                          context.l10n.settingsClearCache,
+                          style: const TextStyle(fontWeight: FontWeight.w900),
                         ),
-                        subtitle: const Text(
-                          'Frees temporary memory & media cache without losing library',
-                          style: TextStyle(fontSize: 12),
+                        subtitle: Text(
+                          context.l10n.settingsClearCacheSub,
+                          style: const TextStyle(fontSize: 12),
                         ),
                         trailing: ElevatedButton(
                           style: ElevatedButton.styleFrom(
@@ -550,9 +639,9 @@ class SettingsScreen extends ConsumerWidget {
                             ),
                           ),
                           onPressed: () => _clearCache(context),
-                          child: const Text(
-                            'CLEAR',
-                            style: TextStyle(fontWeight: FontWeight.w900),
+                          child: Text(
+                            context.l10n.settingsClearBtn,
+                            style: const TextStyle(fontWeight: FontWeight.w900),
                           ),
                         ),
                       ),
@@ -566,7 +655,7 @@ class SettingsScreen extends ConsumerWidget {
                         Expanded(
                           child: _ActionPillButton(
                             icon: Icons.upload_file_rounded,
-                            label: 'Export Backup',
+                            label: context.l10n.settingsExportBackup,
                             onTap: () async {
                               final success =
                                   await BackupService.exportBackup();
@@ -575,8 +664,12 @@ class SettingsScreen extends ConsumerWidget {
                                   SnackBar(
                                     content: Text(
                                       success
-                                          ? 'Backup saved successfully!'
-                                          : 'Backup cancelled.',
+                                          ? context
+                                                .l10n
+                                                .settingsBackupSavedToast
+                                          : context
+                                                .l10n
+                                                .settingsBackupCancelledToast,
                                     ),
                                     behavior: SnackBarBehavior.floating,
                                   ),
@@ -589,7 +682,7 @@ class SettingsScreen extends ConsumerWidget {
                         Expanded(
                           child: _ActionPillButton(
                             icon: Icons.file_download_outlined,
-                            label: 'Import Backup',
+                            label: context.l10n.settingsImportBackup,
                             onTap: () => _showRestoreBackupSheet(context, ref),
                           ),
                         ),
@@ -600,7 +693,7 @@ class SettingsScreen extends ConsumerWidget {
                     // Diagnostic Logs
                     _ActionPillButton(
                       icon: Icons.bug_report_rounded,
-                      label: 'Export Diagnostic Logs',
+                      label: context.l10n.settingsExportLogs,
                       isFullWidth: true,
                       onTap: () async {
                         final success = await LogExporter.exportLogs();
@@ -609,8 +702,8 @@ class SettingsScreen extends ConsumerWidget {
                             SnackBar(
                               content: Text(
                                 success
-                                    ? 'Logs exported! Ready to share.'
-                                    : 'Log export cancelled.',
+                                    ? context.l10n.settingsLogsExportedToast
+                                    : context.l10n.settingsLogsCancelledToast,
                               ),
                               behavior: SnackBarBehavior.floating,
                             ),
@@ -725,11 +818,14 @@ class SettingsScreen extends ConsumerWidget {
                     child: FutureBuilder<List<DetectedBackup>>(
                       future: BackupService.detectBackups(db),
                       builder: (context, snapshot) {
-                        if (snapshot.connectionState == ConnectionState.waiting) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
                           return const Padding(
                             padding: EdgeInsets.symmetric(vertical: 36),
                             child: Center(
-                              child: CircularProgressIndicator(strokeWidth: 2.5),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                              ),
                             ),
                           );
                         }
@@ -737,7 +833,10 @@ class SettingsScreen extends ConsumerWidget {
                         final backups = snapshot.data ?? const [];
                         if (backups.isEmpty) {
                           return Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 12),
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 24,
+                              horizontal: 12,
+                            ),
                             child: Center(
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
@@ -745,14 +844,18 @@ class SettingsScreen extends ConsumerWidget {
                                   Icon(
                                     Icons.folder_off_outlined,
                                     size: 40,
-                                    color: isDark ? Colors.white30 : Colors.black26,
+                                    color: isDark
+                                        ? Colors.white30
+                                        : Colors.black26,
                                   ),
                                   const SizedBox(height: 10),
                                   Text(
                                     'No backups automatically detected',
                                     style: TextStyle(
                                       fontWeight: FontWeight.w600,
-                                      color: isDark ? Colors.white70 : Colors.black87,
+                                      color: isDark
+                                          ? Colors.white70
+                                          : Colors.black87,
                                     ),
                                   ),
                                   const SizedBox(height: 4),
@@ -761,7 +864,9 @@ class SettingsScreen extends ConsumerWidget {
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       fontSize: 12,
-                                      color: isDark ? Colors.white38 : Colors.black45,
+                                      color: isDark
+                                          ? Colors.white38
+                                          : Colors.black45,
                                     ),
                                   ),
                                 ],
@@ -790,7 +895,8 @@ class SettingsScreen extends ConsumerWidget {
                               child: ListView.separated(
                                 shrinkWrap: true,
                                 itemCount: backups.length,
-                                separatorBuilder: (_, _) => const SizedBox(height: 8),
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(height: 8),
                                 itemBuilder: (context, index) {
                                   final b = backups[index];
                                   return Container(
@@ -798,12 +904,18 @@ class SettingsScreen extends ConsumerWidget {
                                     decoration: BoxDecoration(
                                       color: isDark
                                           ? Colors.white.withValues(alpha: 0.04)
-                                          : Colors.black.withValues(alpha: 0.03),
+                                          : Colors.black.withValues(
+                                              alpha: 0.03,
+                                            ),
                                       borderRadius: BorderRadius.circular(14),
                                       border: Border.all(
                                         color: isDark
-                                            ? Colors.white.withValues(alpha: 0.08)
-                                            : Colors.black.withValues(alpha: 0.06),
+                                            ? Colors.white.withValues(
+                                                alpha: 0.08,
+                                              )
+                                            : Colors.black.withValues(
+                                                alpha: 0.06,
+                                              ),
                                       ),
                                     ),
                                     child: Row(
@@ -811,8 +923,12 @@ class SettingsScreen extends ConsumerWidget {
                                         Container(
                                           padding: const EdgeInsets.all(9),
                                           decoration: BoxDecoration(
-                                            color: EuBrutal.accent.withValues(alpha: 0.12),
-                                            borderRadius: BorderRadius.circular(10),
+                                            color: EuBrutal.accent.withValues(
+                                              alpha: 0.12,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
                                           ),
                                           child: const Icon(
                                             Icons.inventory_2_rounded,
@@ -823,7 +939,8 @@ class SettingsScreen extends ConsumerWidget {
                                         const SizedBox(width: 12),
                                         Expanded(
                                           child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
                                             children: [
                                               Text(
                                                 b.fileName,
@@ -849,7 +966,9 @@ class SettingsScreen extends ConsumerWidget {
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: TextStyle(
-                                                  color: isDark ? Colors.white38 : Colors.black45,
+                                                  color: isDark
+                                                      ? Colors.white38
+                                                      : Colors.black45,
                                                   fontSize: 10.5,
                                                 ),
                                               ),
@@ -859,29 +978,45 @@ class SettingsScreen extends ConsumerWidget {
                                         const SizedBox(width: 8),
                                         FilledButton.tonal(
                                           style: FilledButton.styleFrom(
-                                            visualDensity: VisualDensity.compact,
-                                            backgroundColor: EuBrutal.accent.withValues(alpha: 0.18),
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            backgroundColor: EuBrutal.accent
+                                                .withValues(alpha: 0.18),
                                             foregroundColor: EuBrutal.accent,
-                                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 14,
+                                              vertical: 8,
+                                            ),
                                             shape: RoundedRectangleBorder(
-                                              borderRadius: BorderRadius.circular(10),
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
                                             ),
                                           ),
                                           onPressed: () async {
                                             Navigator.pop(sheetContext);
-                                            final result = await BackupService.restoreDatabase(b.file, db);
+                                            final result =
+                                                await BackupService.restoreDatabase(
+                                                  b.file,
+                                                  db,
+                                                );
                                             if (context.mounted) {
-                                              ScaffoldMessenger.of(context).showSnackBar(
+                                              ScaffoldMessenger.of(
+                                                context,
+                                              ).showSnackBar(
                                                 SnackBar(
                                                   content: Text(result.message),
-                                                  behavior: SnackBarBehavior.floating,
+                                                  behavior:
+                                                      SnackBarBehavior.floating,
                                                 ),
                                               );
                                             }
                                           },
                                           child: const Text(
                                             'Restore',
-                                            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 12,
+                                            ),
                                           ),
                                         ),
                                       ],
@@ -912,6 +1047,147 @@ class SettingsScreen extends ConsumerWidget {
                         );
                       }
                     },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _showLanguageDialog(
+    BuildContext context,
+    String? currentLocaleCode,
+    SettingsController controller,
+  ) {
+    final locales = [null, ...AppLocalizations.supportedLocales];
+
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        final isDark = Theme.of(dialogContext).brightness == Brightness.dark;
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 24,
+            vertical: 24,
+          ),
+          child: Container(
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF161626) : Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.15)
+                    : Colors.black.withValues(alpha: 0.08),
+                width: 1.2,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.55 : 0.15),
+                  blurRadius: 32,
+                  offset: const Offset(0, 16),
+                ),
+              ],
+            ),
+            padding: const EdgeInsets.all(22),
+            child: Material(
+              color: Colors.transparent,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: EuBrutal.accent,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(
+                          Icons.translate_rounded,
+                          color: EuBrutal.onAccent,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          context.l10n.settingsLanguageSelectHeading,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.8,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 360),
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: locales.length,
+                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      itemBuilder: (itemContext, index) {
+                        final loc = locales[index];
+                        final label = loc == null
+                            ? context.l10n.settingsLanguageSystem
+                            : localeDisplayName(
+                                loc,
+                                systemLabel:
+                                    context.l10n.settingsLanguageSystem,
+                              );
+                        final isSelected =
+                            loc?.languageCode == currentLocaleCode;
+                        return ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 2,
+                          ),
+                          title: Text(
+                            label,
+                            style: TextStyle(
+                              fontWeight: isSelected
+                                  ? FontWeight.w900
+                                  : FontWeight.w700,
+                              color: isSelected ? EuBrutal.accent : null,
+                            ),
+                          ),
+                          trailing: isSelected
+                              ? Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: const BoxDecoration(
+                                    color: EuBrutal.accent,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.check_rounded,
+                                    size: 14,
+                                    color: EuBrutal.onAccent,
+                                  ),
+                                )
+                              : null,
+                          onTap: () {
+                            controller.setAppLocale(loc?.languageCode);
+                            Navigator.pop(dialogContext);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  context.l10n.settingsLanguageUpdated(label),
+                                ),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
                   ),
                 ],
               ),
@@ -1003,12 +1279,14 @@ class SettingsScreen extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      const Text(
-                        'SELECT CONTENT REGION',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.8,
-                          fontSize: 16,
+                      Expanded(
+                        child: Text(
+                          context.l10n.settingsSelectRegionHeading,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.8,
+                            fontSize: 16,
+                          ),
                         ),
                       ),
                     ],
@@ -1057,7 +1335,7 @@ class SettingsScreen extends ConsumerWidget {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  'Content region updated to $country',
+                                  context.l10n.settingsRegionUpdated(country),
                                 ),
                                 behavior: SnackBarBehavior.floating,
                               ),
@@ -1184,7 +1462,9 @@ class SettingsScreen extends ConsumerWidget {
                         title: Text(
                           opt.title,
                           style: TextStyle(
-                            fontWeight: isSelected ? FontWeight.w900 : FontWeight.w700,
+                            fontWeight: isSelected
+                                ? FontWeight.w900
+                                : FontWeight.w700,
                             color: isSelected ? const Color(0xFF6366F1) : null,
                           ),
                         ),
@@ -1344,7 +1624,9 @@ class SettingsScreen extends ConsumerWidget {
                         title: Text(
                           preset.title,
                           style: TextStyle(
-                            fontWeight: isSelected ? FontWeight.w900 : FontWeight.w700,
+                            fontWeight: isSelected
+                                ? FontWeight.w900
+                                : FontWeight.w700,
                             color: isSelected ? const Color(0xFFEC4899) : null,
                           ),
                         ),
@@ -1480,9 +1762,9 @@ class _SettingsHeroBanner extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Settings & Engine',
-            style: TextStyle(
+          Text(
+            context.l10n.settingsHeroSubtitle,
+            style: const TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.w900,
               color: EuBrutal.onAccent,
@@ -1492,9 +1774,7 @@ class _SettingsHeroBanner extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             !kIsWeb &&
-                    (Platform.isWindows ||
-                        Platform.isLinux ||
-                        Platform.isMacOS)
+                    (Platform.isWindows || Platform.isLinux || Platform.isMacOS)
                 ? 'Hardware-accelerated playback with custom high-fidelity audio engine'
                 : 'Hardware-accelerated playback with Dynamic Island & custom audio pipe',
             style: TextStyle(
@@ -2072,7 +2352,9 @@ class _AppUpdateCardState extends ConsumerState<_AppUpdateCard> {
                       boxShadow: hasUpdate
                           ? [
                               BoxShadow(
-                                color: const Color(0xFF6366F1).withValues(alpha: 0.35),
+                                color: const Color(
+                                  0xFF6366F1,
+                                ).withValues(alpha: 0.35),
                                 blurRadius: 10,
                                 offset: const Offset(0, 3),
                               ),
@@ -2093,7 +2375,7 @@ class _AppUpdateCardState extends ConsumerState<_AppUpdateCard> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Software Updates',
+                          context.l10n.settingsUpdatesTitle,
                           style: themeData.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w900,
                             letterSpacing: -0.2,
@@ -2102,14 +2384,16 @@ class _AppUpdateCardState extends ConsumerState<_AppUpdateCard> {
                         const SizedBox(height: 1),
                         Text(
                           hasUpdate
-                              ? 'A new release is ready to install'
-                              : 'System patches & playback engine up to date',
+                              ? context.l10n.settingsUpdatesAvailableTitle
+                              : context.l10n.settingsUpdatesUpToDateSub,
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                             color: hasUpdate
                                 ? EuBrutal.accent
-                                : (isDark ? Colors.white54 : const Color(0xFF64748B)),
+                                : (isDark
+                                      ? Colors.white54
+                                      : const Color(0xFF64748B)),
                           ),
                         ),
                       ],
@@ -2144,11 +2428,13 @@ class _AppUpdateCardState extends ConsumerState<_AppUpdateCard> {
                           )
                         else
                           Text(
-                            'Latest build verified',
+                            context.l10n.settingsUpdatesVerified,
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
-                              color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
+                              color: isDark
+                                  ? Colors.white38
+                                  : const Color(0xFF94A3B8),
                             ),
                           ),
                       ],
@@ -2208,10 +2494,10 @@ class _AppUpdateCardState extends ConsumerState<_AppUpdateCard> {
                           ),
                     label: Text(
                       _checking
-                          ? 'Checking...'
+                          ? context.l10n.settingsUpdatesChecking
                           : hasUpdate
-                          ? 'UPDATE'
-                          : 'CHECK',
+                          ? context.l10n.settingsUpdatesBtnUpdate
+                          : context.l10n.settingsUpdatesBtnCheck,
                       style: const TextStyle(
                         fontWeight: FontWeight.w900,
                         fontSize: 12.5,
@@ -2324,7 +2610,8 @@ class _AboutEuphonyCard extends StatelessWidget {
                       badge: 'WEB APP',
                       badgeColor: const Color(0xFF3B82F6),
                       subtitle: 'euphony.fedaration.in',
-                      onTap: () => _launchExternalUrl('https://euphony.fedaration.in/'),
+                      onTap: () =>
+                          _launchExternalUrl('https://euphony.fedaration.in/'),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -2376,25 +2663,23 @@ class _AboutEuphonyCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: isDark
-                        ? [
-                            const Color(0xFF26122C),
-                            const Color(0xFF16152B),
-                          ]
-                        : [
-                            const Color(0xFFFFF1F6),
-                            const Color(0xFFF3F0FF),
-                          ],
+                        ? [const Color(0xFF26122C), const Color(0xFF16152B)]
+                        : [const Color(0xFFFFF1F6), const Color(0xFFF3F0FF)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(
-                    color: const Color(0xFFEA4AAA).withValues(alpha: isDark ? 0.35 : 0.25),
+                    color: const Color(
+                      0xFFEA4AAA,
+                    ).withValues(alpha: isDark ? 0.35 : 0.25),
                     width: 1.2,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFFEA4AAA).withValues(alpha: isDark ? 0.15 : 0.08),
+                      color: const Color(
+                        0xFFEA4AAA,
+                      ).withValues(alpha: isDark ? 0.15 : 0.08),
                       blurRadius: 16,
                       offset: const Offset(0, 4),
                     ),
@@ -2410,7 +2695,10 @@ class _AboutEuphonyCard extends StatelessWidget {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
                               colors: [Color(0xFFEA4AAA), Color(0xFFDB2777)],
@@ -2418,7 +2706,9 @@ class _AboutEuphonyCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(8),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFFEA4AAA).withValues(alpha: 0.4),
+                                color: const Color(
+                                  0xFFEA4AAA,
+                                ).withValues(alpha: 0.4),
                                 blurRadius: 8,
                                 offset: const Offset(0, 2),
                               ),
@@ -2427,7 +2717,11 @@ class _AboutEuphonyCard extends StatelessWidget {
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.volunteer_activism_rounded, size: 13, color: Colors.white),
+                              Icon(
+                                Icons.volunteer_activism_rounded,
+                                size: 13,
+                                color: Colors.white,
+                              ),
                               SizedBox(width: 5),
                               Text(
                                 'SUPPORT EUPHONY',
@@ -2442,9 +2736,14 @@ class _AboutEuphonyCard extends StatelessWidget {
                           ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
-                            color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.05),
+                            color: isDark
+                                ? Colors.white.withValues(alpha: 0.08)
+                                : Colors.black.withValues(alpha: 0.05),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
@@ -2473,7 +2772,9 @@ class _AboutEuphonyCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12,
                         height: 1.35,
-                        color: theme.colorScheme.onSurface.withValues(alpha: 0.70),
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.70,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -2489,15 +2790,22 @@ class _AboutEuphonyCard extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               elevation: 2,
-                              shadowColor: const Color(0xFFEA4AAA).withValues(alpha: 0.5),
+                              shadowColor: const Color(
+                                0xFFEA4AAA,
+                              ).withValues(alpha: 0.5),
                             ),
-                            onPressed: () => _launchExternalUrl('https://github.com/sponsors/MohammedNihadv'),
+                            onPressed: () => _launchExternalUrl(
+                              'https://github.com/sponsors/MohammedNihadv',
+                            ),
                             icon: const Icon(Icons.favorite_rounded, size: 16),
                             label: const FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
                                 'GitHub Sponsor',
-                                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                             ),
                           ),
@@ -2513,15 +2821,22 @@ class _AboutEuphonyCard extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               elevation: 2,
-                              shadowColor: const Color(0xFF6366F1).withValues(alpha: 0.5),
+                              shadowColor: const Color(
+                                0xFF6366F1,
+                              ).withValues(alpha: 0.5),
                             ),
-                            onPressed: () => _launchExternalUrl('https://supertipz.in/pay/mhdnihadv'),
+                            onPressed: () => _launchExternalUrl(
+                              'https://supertipz.in/pay/mhdnihadv',
+                            ),
                             icon: const Icon(Icons.bolt_rounded, size: 17),
                             label: const FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
                                 'UPI / Fast Tip',
-                                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                             ),
                           ),
@@ -2569,130 +2884,130 @@ class _AboutEuphonyCard extends StatelessWidget {
             ),
             child: Padding(
               padding: const EdgeInsets.all(24),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: const Color(
-                            0xFF10B981,
-                          ).withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: const Icon(
-                          Icons.shield_rounded,
-                          color: Color(0xFF10B981),
-                          size: 26,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Play Protect & Security',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w900,
-                                fontSize: 16,
-                                color: isDark ? Colors.white : Colors.black87,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            const Text(
-                              'Open-Source Integrity Verification',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF10B981),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 20),
-                        color: isDark ? Colors.white60 : Colors.black45,
-                        tooltip: 'Close',
-                        onPressed: () => Navigator.pop(context),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    'Why does Android show a Play Protect prompt?\n\n'
-                    '\u2022 Euphony is distributed freely without third-party app store fees. '
-                    'Android\'s Play Protect flags it as "unrecognized" until developer '
-                    'whitelisting propagates.\n\n'
-                    '\u2022 100% Privacy: Zero analytics SDKs, zero ads, no personal data collected.\n\n'
-                    '\u2022 Open-source APK signatures are submitted to Google Play Protect Appeals for certificate whitelisting.',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      height: 1.5,
-                      color: isDark ? Colors.white70 : Colors.black87,
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: () => _launchExternalUrl('https://fedaration.in/'),
-                          icon: const Icon(Icons.language_rounded, size: 18),
-                          label: const Text(
-                            'Fedaration.in',
-                            style: TextStyle(fontWeight: FontWeight.w800),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: const Color(
+                              0xFF10B981,
+                            ).withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(14),
                           ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: EuBrutal.accent,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
+                          child: const Icon(
+                            Icons.shield_rounded,
+                            color: Color(0xFF10B981),
+                            size: 26,
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: FilledButton.tonal(
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Play Protect & Security',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 16,
+                                  color: isDark ? Colors.white : Colors.black87,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              const Text(
+                                'Open-Source Integrity Verification',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF10B981),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close_rounded, size: 20),
+                          color: isDark ? Colors.white60 : Colors.black45,
+                          tooltip: 'Close',
                           onPressed: () => Navigator.pop(context),
-                          style: FilledButton.styleFrom(
-                            backgroundColor: isDark
-                                ? const Color(0xFF222036)
-                                : const Color(0xFFF1F3F9),
-                            foregroundColor:
-                                isDark ? Colors.white : Colors.black87,
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      'Why does Android show a Play Protect prompt?\n\n'
+                      '\u2022 Euphony is distributed freely without third-party app store fees. '
+                      'Android\'s Play Protect flags it as "unrecognized" until developer '
+                      'whitelisting propagates.\n\n'
+                      '\u2022 100% Privacy: Zero analytics SDKs, zero ads, no personal data collected.\n\n'
+                      '\u2022 Open-source APK signatures are submitted to Google Play Protect Appeals for certificate whitelisting.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        height: 1.5,
+                        color: isDark ? Colors.white70 : Colors.black87,
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: () =>
+                                _launchExternalUrl('https://fedaration.in/'),
+                            icon: const Icon(Icons.language_rounded, size: 18),
+                            label: const Text(
+                              'Fedaration.in',
+                              style: TextStyle(fontWeight: FontWeight.w800),
                             ),
-                          ),
-                          child: const Text(
-                            'Got It',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: EuBrutal.accent,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: FilledButton.tonal(
+                            onPressed: () => Navigator.pop(context),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: isDark
+                                  ? const Color(0xFF222036)
+                                  : const Color(0xFFF1F3F9),
+                              foregroundColor: isDark
+                                  ? Colors.white
+                                  : Colors.black87,
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            child: const Text(
+                              'Got It',
+                              style: TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 }
 
 class _FedarationBentoTile extends StatelessWidget {
@@ -2820,10 +3135,7 @@ Future<void> _launchExternalUrl(String urlString) async {
   await HapticFeedback.lightImpact();
   final uri = Uri.parse(urlString);
   try {
-    final launched = await launchUrl(
-      uri,
-      mode: LaunchMode.externalApplication,
-    );
+    final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!launched) {
       await launchUrl(uri, mode: LaunchMode.platformDefault);
     }

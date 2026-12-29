@@ -19,27 +19,27 @@ import '../features/player/mini_player.dart';
 import '../features/player/player_screen.dart';
 import '../features/player/queue_sheet.dart';
 import '../features/settings/settings_provider.dart';
+import '../l10n/l10n.dart';
 import '../playback/desktop_media_controls.dart';
 import '../playback/player_provider.dart';
 import 'update_prompt.dart';
 
-
 class _Dest {
-  const _Dest(this.icon, this.selectedIcon, this.label);
+  const _Dest(this.icon, this.selectedIcon, this.labelOf);
   final IconData icon;
   final IconData selectedIcon;
-  final String label;
+  final String Function(AppLocalizations l10n) labelOf;
 }
 
-const _destinations = <_Dest>[
-  _Dest(Icons.home_outlined, Icons.home_rounded, 'Home'),
-  _Dest(Icons.search_outlined, Icons.search_rounded, 'Search'),
+final _destinations = <_Dest>[
+  _Dest(Icons.home_outlined, Icons.home_rounded, (l) => l.navHome),
+  _Dest(Icons.search_outlined, Icons.search_rounded, (l) => l.navSearch),
   _Dest(
     Icons.my_library_music_outlined,
     Icons.my_library_music_rounded,
-    'Library',
+    (l) => l.navLibrary,
   ),
-  _Dest(Icons.settings_outlined, Icons.settings_rounded, 'Settings'),
+  _Dest(Icons.settings_outlined, Icons.settings_rounded, (l) => l.navSettings),
 ];
 
 const double _desktopBreakpoint = 900;
@@ -251,7 +251,8 @@ class _EuphonyShellState extends ConsumerState<EuphonyShell> {
   Widget build(BuildContext context) {
     // Dynamically update desktop OS window caption with current playing song
     ref.listen<Song?>(activeSongProvider, (previous, next) {
-      if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+      if (!kIsWeb &&
+          (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
         final title = next != null
             ? '${next.title} • ${next.artistNames} — Euphony'
             : 'Euphony';
@@ -322,7 +323,9 @@ class _EuphonyShellState extends ConsumerState<EuphonyShell> {
     final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? theme.scaffoldBackgroundColor : const Color(0xFFF1F3F7),
+      backgroundColor: isDark
+          ? theme.scaffoldBackgroundColor
+          : const Color(0xFFF1F3F7),
       body: Column(
         children: [
           Expanded(
@@ -349,7 +352,9 @@ class _EuphonyShellState extends ConsumerState<EuphonyShell> {
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.06),
+                            color: Colors.black.withValues(
+                              alpha: isDark ? 0.35 : 0.06,
+                            ),
                             blurRadius: 18,
                             offset: const Offset(0, 4),
                           ),
@@ -421,9 +426,8 @@ class _GlassBrutalNavBar extends ConsumerWidget {
                   ),
                   // Caustic tight contact shadow
                   BoxShadow(
-                    color: (isDark ? Colors.black : const Color(0xFF0F172A)).withValues(
-                      alpha: isDark ? 0.25 : 0.05,
-                    ),
+                    color: (isDark ? Colors.black : const Color(0xFF0F172A))
+                        .withValues(alpha: isDark ? 0.25 : 0.05),
                     offset: const Offset(0, 4),
                     blurRadius: 8,
                     spreadRadius: -1,
@@ -517,59 +521,59 @@ class _GlassBrutalNavBar extends ConsumerWidget {
             horizontal: isSelected ? 12 : 8,
             vertical: 7,
           ),
-        decoration: BoxDecoration(
-          color: isSelected ? EuBrutal.accent : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected
-                ? (isDark
-                    ? Colors.white.withValues(alpha: 0.30)
-                    : EuBrutal.accentDeep)
-                : Colors.transparent,
-            width: 1.2,
-          ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: EuBrutal.accent.withValues(alpha: 0.4),
-                    blurRadius: 12,
-                    spreadRadius: 0,
-                    offset: Offset.zero,
-                  ),
-                ]
-              : null,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              isSelected ? dest.selectedIcon : dest.icon,
-              size: 20,
+          decoration: BoxDecoration(
+            color: isSelected ? EuBrutal.accent : Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
               color: isSelected
-                  ? EuBrutal.onAccent
-                  : context.eu.ink.withValues(alpha: 0.7),
+                  ? (isDark
+                        ? Colors.white.withValues(alpha: 0.30)
+                        : EuBrutal.accentDeep)
+                  : Colors.transparent,
+              width: 1.2,
             ),
-            if (isSelected) ...[
-              const SizedBox(width: 5),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 68),
-                child: Text(
-                  dest.label,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: EuBrutal.onAccent,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 12,
-                    letterSpacing: -0.3,
+            boxShadow: isSelected
+                ? [
+                    BoxShadow(
+                      color: EuBrutal.accent.withValues(alpha: 0.4),
+                      blurRadius: 12,
+                      spreadRadius: 0,
+                      offset: Offset.zero,
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                isSelected ? dest.selectedIcon : dest.icon,
+                size: 20,
+                color: isSelected
+                    ? EuBrutal.onAccent
+                    : context.eu.ink.withValues(alpha: 0.7),
+              ),
+              if (isSelected) ...[
+                const SizedBox(width: 5),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 68),
+                  child: Text(
+                    dest.labelOf(context.l10n),
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: EuBrutal.onAccent,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 12,
+                      letterSpacing: -0.3,
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
-    ),
-  );
+    );
   }
 }
 
@@ -633,11 +637,7 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final isExpanded = !_collapsed && constraints.maxWidth > 180;
-                return _buildSidebarContent(
-                  context,
-                  isDark,
-                  isExpanded,
-                );
+                return _buildSidebarContent(context, isDark, isExpanded);
               },
             ),
           ),
@@ -672,7 +672,7 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                     icon: i == widget.selectedIndex
                         ? _destinations[i].selectedIcon
                         : _destinations[i].icon,
-                    label: _destinations[i].label,
+                    label: _destinations[i].labelOf(context.l10n),
                     isExpanded: isExpanded,
                     selected: i == widget.selectedIndex,
                     shortcut: 'Ctrl+${i + 1}',
@@ -699,7 +699,7 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                 _DesktopSidebarItem(
                   icon: Icons.favorite_rounded,
                   iconColor: EuBrutal.alert,
-                  label: 'Liked Songs',
+                  label: context.l10n.libraryLikedTitle,
                   isExpanded: isExpanded,
                   selected: false,
                   onTap: () {
@@ -709,7 +709,7 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                 ),
                 _DesktopSidebarItem(
                   icon: Icons.download_done_rounded,
-                  label: 'Downloads',
+                  label: context.l10n.libraryTabDownloads,
                   isExpanded: isExpanded,
                   selected: false,
                   onTap: () {
@@ -719,7 +719,7 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                 ),
                 _DesktopSidebarItem(
                   icon: Icons.queue_music_rounded,
-                  label: 'Playlists',
+                  label: context.l10n.libraryTabPlaylists,
                   isExpanded: isExpanded,
                   selected: false,
                   onTap: () {
@@ -729,7 +729,7 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                 ),
                 _DesktopSidebarItem(
                   icon: Icons.history_rounded,
-                  label: 'History',
+                  label: context.l10n.libraryTabHistory,
                   isExpanded: isExpanded,
                   selected: false,
                   onTap: () {
@@ -747,7 +747,7 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
           icon: _collapsed
               ? Icons.keyboard_double_arrow_right_rounded
               : Icons.keyboard_double_arrow_left_rounded,
-          label: 'Collapse',
+          label: context.l10n.actionCollapse,
           isExpanded: isExpanded,
           selected: false,
           iconColor: isDark ? Colors.white60 : Colors.black54,
@@ -770,7 +770,10 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                 ),
                 const Spacer(),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: EuBrutal.accent.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(4),
@@ -793,15 +796,13 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
     );
   }
 
-  Widget _buildBrandHeader(
-    BuildContext context,
-    bool isDark,
-    bool isExpanded,
-  ) {
+  Widget _buildBrandHeader(BuildContext context, bool isDark, bool isExpanded) {
     return SizedBox(
       height: 48,
       child: Tooltip(
-        message: _collapsed ? 'Expand sidebar' : 'Euphony',
+        message: _collapsed
+            ? context.l10n.actionExpandSidebar
+            : context.l10n.appTitle,
         waitDuration: const Duration(milliseconds: 350),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -838,12 +839,12 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Euphony',
+                        context.l10n.appTitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w900,
                           letterSpacing: -0.5,
@@ -861,7 +862,7 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                         Icons.keyboard_double_arrow_left_rounded,
                         color: isDark ? Colors.white60 : Colors.black54,
                       ),
-                      tooltip: 'Collapse sidebar',
+                      tooltip: context.l10n.actionCollapseSidebar,
                       onPressed: () => setState(() => _collapsed = true),
                     ),
                     const SizedBox(width: 6),
@@ -930,9 +931,9 @@ class _DesktopSidebarItemState extends State<_DesktopSidebarItem> {
     final effectiveIconColor = widget.selected
         ? EuBrutal.onAccent
         : (widget.iconColor ??
-            (_hovered
-                ? (isDark ? Colors.white : Colors.black)
-                : (isDark ? Colors.white70 : Colors.black87)));
+              (_hovered
+                  ? (isDark ? Colors.white : Colors.black)
+                  : (isDark ? Colors.white70 : Colors.black87)));
 
     final effectiveTextColor = widget.selected
         ? EuBrutal.onAccent
@@ -965,10 +966,10 @@ class _DesktopSidebarItemState extends State<_DesktopSidebarItem> {
                 color: widget.selected
                     ? EuBrutal.accent
                     : (_hovered
-                        ? (isDark
-                            ? Colors.white.withValues(alpha: 0.08)
-                            : Colors.black.withValues(alpha: 0.05))
-                        : Colors.transparent),
+                          ? (isDark
+                                ? Colors.white.withValues(alpha: 0.08)
+                                : Colors.black.withValues(alpha: 0.05))
+                          : Colors.transparent),
                 borderRadius: BorderRadius.circular(14),
                 boxShadow: widget.selected
                     ? [
