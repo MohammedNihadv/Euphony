@@ -52,6 +52,9 @@ Life already has enough interruptions. Your music doesn't need 30-second unskipp
   <a href="https://github.com/MohammedNihadv/Euphony/releases/latest">
     <img src="https://img.shields.io/badge/All_Downloads-LATEST_RELEASE-2ea44f?style=for-the-badge&logo=github&logoColor=2ea44f&labelColor=18181b" alt="All downloads"/>
   </a>
+  <a href="https://crowdin.com/project/euphony">
+    <img src="https://img.shields.io/badge/Translate-CROWDIN-00D084?style=for-the-badge&logo=crowdin&logoColor=00D084&labelColor=18181b" alt="Translate on Crowdin"/>
+  </a>
   <a href="https://github.com/sponsors/MohammedNihadv">
     <img src="https://img.shields.io/badge/Sponsor-GITHUB%20SPONSORS-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=EA4AAA&labelColor=18181b" alt="Sponsor on GitHub"/>
   </a>
@@ -83,9 +86,9 @@ Life already has enough interruptions. Your music doesn't need 30-second unskipp
 
 ## Core Features
 
-| Playback & Discovery | Library & Offline Storage |
+| Playback & Audio Sources | Library, Privacy & Customization |
 | :--- | :--- |
-| **• Universal Music Search** across tracks, albums, artists & playlists<br>**• Queue Management** with seamless shuffle, repeat-all, and repeat-one<br>**• Precision Speed Controls** (0.75x to 2.0x playback speed)<br>**• Smart Sleep Timer** with automatic fade-out<br>**• Native Media Controls** on lock screen, notification panel & wearables | **• Offline Downloads** for 100% offline local playback<br>**• Persistent Playlists** with instant SQLite storage<br>**• Adaptive Audio Quality** (High 256kbps AAC & Standard modes)<br>**• One-Tap Backup & Restore** of playlists and downloads<br>**• AMOLED Black Theme** for true OLED power saving |
+| **• Universal Music Search** across tracks, albums, artists & playlists<br>**• Live Radio (Radio Browser)** with genre/country discovery & `LIVE` player mode<br>**• Podcasts** via directory search or custom RSS/Atom feeds with `-15s`/`+30s` skip controls<br>**• Audiobooks (LibriVox & Local `.m4b`)** with chapter navigation & automatic resume positions<br>**• Local Audio Files** via privacy-safe file picker & desktop folder scanner<br>**• Precision Speed, Crossfade & Sleep Timer** with native media controls & Discord Rich Presence | **• Offline Downloads** for tracks, podcast episodes & public-domain audiobooks<br>**• Synchronized Lyrics** powered by LRCLIB<br>**• Persistent Library** with instant local SQLite storage & one-tap backup/restore<br>**• Multi-Language UI** with in-app language selector & community translations<br>**• Adaptive Audio Quality & AMOLED Black Theme** for OLED power saving |
 
 ---
 
@@ -96,7 +99,8 @@ Grab the [**latest release**](https://github.com/MohammedNihadv/Euphony/releases
 | Platform | Package | Installation Guide |
 | :--- | :--- | :--- |
 | <img src="assets/images/readme/windows.svg" width="18" height="18" align="absmiddle"/> **Windows 10/11** | `euphony-windows-setup.exe` | Run the installer — no admin needed, adds Start-menu & desktop shortcuts. |
-| <img src="assets/images/readme/apple.svg" width="18" height="18" align="absmiddle"/> **macOS** | `euphony-macos.dmg` | Open the disk image and drag **Euphony** to Applications. |
+| <img src="assets/images/readme/apple.svg" width="18" height="18" align="absmiddle"/> **macOS (.dmg)** | `euphony-macos.dmg` | Open the disk image and drag **Euphony** to Applications. |
+| <img src="assets/images/readme/apple.svg" width="18" height="18" align="absmiddle"/> **macOS (Homebrew)** | [`Casks/euphony.rb`](Casks/euphony.rb) | `brew tap mohammednihadv/euphony https://github.com/MohammedNihadv/Euphony && brew install --cask euphony` |
 | <img src="assets/images/readme/ubuntu.svg" width="18" height="18" align="absmiddle"/> **Linux (Debian / Ubuntu / Mint)** | `euphony-linux-amd64.deb` | Double-click or `sudo apt install ./euphony-linux-amd64.deb` (auto-installs all audio dependencies). |
 | <img src="assets/images/readme/linux.svg" width="18" height="18" align="absmiddle"/> **Linux (Universal)** | `euphony-linux-x86_64.AppImage` | `chmod +x` the file and run it. |
 | <img src="assets/images/readme/android.svg" width="18" height="18" align="absmiddle"/> **Android (Standard)** | `app-arm64-v8a-release.apk` | Best for 99% of phones (2017+). Tap to install. |
@@ -123,6 +127,12 @@ Euphony is built with love and maintained independently without ads, tracking, o
 
 - **International Supporters**: Sponsor via [**GitHub Sponsors**](https://github.com/sponsors/MohammedNihadv) (Credit/Debit Cards, PayPal).
 - **Indian Supporters**: Tip via [**Supertipz**](https://supertipz.in/pay/mhdnihadv) (Instant UPI — Google Pay, PhonePe, Paytm, BHIM & NetBanking).
+
+---
+
+## Translations (Crowdin)
+
+Help bring Euphony to more languages! Translations are managed openly on [**Crowdin**](https://crowdin.com/project/euphony) and sync directly with [`lib/l10n/app_en.arb`](lib/l10n/app_en.arb).
 
 ---
 
