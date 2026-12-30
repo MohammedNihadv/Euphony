@@ -1,0 +1,32 @@
+name: Crowdin Sync
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'lib/l10n/app_en.arb'
+      - 'crowdin.yml'
+      - '.github/workflows/crowdin.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  upload-sources:
+    name: Upload source strings to Crowdin
+    runs-on: ubuntu-latest
+    if: github.repository == 'MohammedNihadv/Euphony'
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Upload sources to Crowdin
+        uses: crowdin/github-action@v2
+        with:
+          upload_sources: true
+          upload_translations: false
+          download_translations: false
+          crowdin_branch_name: main
+        env:
+          CROWDIN_PROJECT_ID: ${{ secrets.CROWDIN_PROJECT_ID }}
+          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}
