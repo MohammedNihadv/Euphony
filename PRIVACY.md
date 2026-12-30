@@ -37,6 +37,18 @@ When you use Euphony's online features, your device connects directly to the fol
 - **Purpose:** Displays currently playing track title, artist, album artwork URL, and elapsed/remaining playback timestamps in your local Discord desktop status.
 - **Scope:** Runs only on desktop platforms (`Windows`, `macOS`, `Linux`) when enabled in **Settings** (*Discord Rich Presence*) and when a local Discord desktop client is already running on the same machine via local IPC socket / named pipe. Disabled automatically when turned off in Settings.
 
+### E. Radio Browser (`*.api.radio-browser.info` & Third-Party Station Streams)
+- **Purpose:** Searching and browsing community-indexed internet radio stations and streaming selected live radio broadcasts.
+- **Data Sent:** Search queries, selected tags/country filters, station click telemetry pings (`/json/url/{uuid}`), and standard HTTPS request headers to the public Radio Browser directory, plus direct stream requests to the broadcaster's stream server when you play a station.
+
+### F. Podcasts (`itunes.apple.com` & Podcast RSS/Atom Hosts)
+- **Purpose:** Searching public podcast directories (via the iTunes Search API) and fetching episodes directly from publisher RSS/Atom feed URLs you view or subscribe to.
+- **Data Sent:** Podcast search terms sent to Apple's iTunes Search endpoint, and direct HTTP/HTTPS requests to the third-party podcast RSS/audio host when loading feeds, streaming episodes, or downloading episodes for offline listening.
+
+### G. Public-Domain Audiobooks (`librivox.org` & `archive.org`)
+- **Purpose:** Searching and streaming free public-domain audiobooks and chapter audio/artwork from LibriVox and Internet Archive.
+- **Data Sent:** Audiobook title/author search queries and direct requests for RSS feeds, chapter audio files, and cover artwork.
+
 ---
 
 ## 2. Local Data Persistence on Your Device
@@ -44,7 +56,7 @@ When you use Euphony's online features, your device connects directly to the fol
 Euphony stores the following data strictly locally in your device's application storage:
 
 - **SQLite Database (`euphony.sqlite`):** Search history queries, liked songs, saved albums, saved playlists, and cached track metadata.
-- **Preferences (`SharedPreferences`):** Audio quality selection, content region, theme/appearance settings, autoplay/DSP settings, Discord Rich Presence toggle, cached `visitorData` token (refreshed after 24 hours), cached `player_clients.json` (12-hour refresh interval), dismissed update prompt version/timestamp, and downloaded track metadata.
+- **Preferences (`SharedPreferences`):** Audio quality selection, content region, theme/appearance settings, autoplay/DSP settings, Discord Rich Presence toggle, cached `visitorData` token (refreshed after 24 hours), cached `player_clients.json` (12-hour refresh interval), dismissed update prompt version/timestamp, favorite radio stations, subscribed podcasts, saved/local audiobooks, imported local audio file lists/folders, spoken-word resume positions, and downloaded track metadata.
 - **Offline Audio & Caches:** User-requested offline audio files (`offline_audio/`), temporary update installer downloads, and HTTP/image caches.
 - **In-Memory Diagnostic Logs:** Recent warning/error events (up to 500 entries) are held in memory during the current session and are never transmitted automatically. They are only saved to disk if you explicitly choose **Export Diagnostic Logs** in Settings.
 - **Manual Backups:** Exported only when you tap **Export Backup** in Settings (`euphony_backup.sqlite`).

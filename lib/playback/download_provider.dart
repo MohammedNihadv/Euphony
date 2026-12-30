@@ -1,12 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../core/log.dart';
 import '../data/providers.dart';
-import '../domain/artist_ref.dart';
 import '../domain/song.dart';
 import '../playback/player_provider.dart';
 
@@ -95,7 +95,7 @@ class DownloadedSongsNotifier extends Notifier<List<Song>> {
   ///  3. Download via Dio with progress callbacks, saving as a temp file first.
   ///  4. Atomically rename to the final path on success.
   Future<void> downloadSong(Song song) async {
-    if (isDownloaded(song.id)) return;
+    if (isDownloaded(song.id) || song.isLive || song.isLocalFile) return;
 
     final progressNotifier = ref.read(downloadProgressProvider.notifier);
     progressNotifier.setProgress(song.id, 0.01);
@@ -110,6 +110,48 @@ class DownloadedSongsNotifier extends Notifier<List<Song>> {
       final tempPath = '${dir.path}/${song.id}.tmp';
       final tempFile = File(tempPath);
       if (tempFile.existsSync()) tempFile.deleteSync();
+
+      // ── Direct URL download for Podcasts & Audiobooks ──────────────────
+      final directUrl = song.streamUrl?.trim();
+      if (directUrl != null &&
+          (directUrl.startsWith('http://') ||
+              directUrl.startsWith('https://'))) {
+        _log.info('Downloading "${song.title}" directly from $directUrl...');
+        final dio = Dio(
+          BaseOptions(
+            connectTimeout: const Duration(seconds: 15),
+            receiveTimeout: const Duration(minutes: 10),
+            headers: const {
+              'User-Agent':
+                  'Euphony/1.0 (+https://github.com/MohammedNihadv/Euphony)',
+            },
+          ),
+        );
+        await dio.download(
+          directUrl,
+          tempPath,
+          onReceiveProgress: (received, total) {
+            if (total > 0) {
+              progressNotifier.setProgress(
+                song.id,
+                (received / total).clamp(0.01, 0.99),
+              );
+            }
+          },
+        );
+        dio.close();
+        if (tempFile.existsSync()) {
+          tempFile.renameSync(filePath);
+        } else {
+          throw Exception('Temp file missing after direct download');
+        }
+        progressNotifier.setProgress(song.id, 1.0);
+        final next = [song, ...state.where((s) => s.id != song.id)];
+        state = next;
+        await _saveToPrefs(next);
+        _log.info('Downloaded "${song.title}" -> $filePath');
+        return;
+      }
 
       // ── 1. Resolve stream URL ───────────────────────────────────────────
       String? streamUrl;
@@ -291,45 +333,9 @@ class DownloadedSongsNotifier extends Notifier<List<Song>> {
 
   // ── JSON serialization ──────────────────────────────────────────────────
 
-  Map<String, dynamic> _songToJson(Song s) => {
-    'id': s.id,
-    'title': s.title,
-    'artists': s.artists
-        .map((a) => {'id': a.browseId, 'name': a.name})
-        .toList(),
-    'albumId': s.albumId,
-    'albumTitle': s.albumTitle,
-    'artworkUrl': s.artworkUrl,
-    'duration': s.duration?.inSeconds,
-    'isExplicit': s.isExplicit,
-  };
+  Map<String, dynamic> _songToJson(Song s) => s.toJson();
 
-  Song? _songFromJson(Map<String, dynamic> json) {
-    try {
-      final artistsList =
-          (json['artists'] as List<dynamic>?)?.map((item) {
-            final m = item as Map<String, dynamic>;
-            return ArtistRef(
-              browseId: m['id'] as String?,
-              name: m['name'] as String? ?? 'Unknown',
-            );
-          }).toList() ??
-          const [];
-      final durationSec = json['duration'] as int?;
-      return Song(
-        id: json['id'] as String,
-        title: json['title'] as String? ?? 'Unknown',
-        artists: artistsList,
-        albumId: json['albumId'] as String?,
-        albumTitle: json['albumTitle'] as String?,
-        artworkUrl: json['artworkUrl'] as String?,
-        duration: durationSec != null ? Duration(seconds: durationSec) : null,
-        isExplicit: json['isExplicit'] as bool? ?? false,
-      );
-    } catch (e) {
-      return null;
-    }
-  }
+  Song? _songFromJson(Map<String, dynamic> json) => Song.fromJson(json);
 }
 
 final downloadedSongsProvider =

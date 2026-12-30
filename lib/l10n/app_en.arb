@@ -409,5 +409,42 @@
   "errorCopiedToast": "Copied error report ({code}) to clipboard!",
   "@errorCopiedToast": {
     "placeholders": { "code": { "type": "String" } }
-  }
+  },
+
+  "sourceRadioTitle": "Radio",
+  "sourceRadioSearchHint": "Search live radio stations or genres...",
+  "sourceFilterTopStations": "Top Voted",
+  "sourceFilterSaved": "Saved",
+  "sourceRadioLoadError": "Could not reach Radio Browser servers",
+  "sourceRadioNoSaved": "Star stations to keep your favorites here",
+
+  "sourcePodcastsTitle": "Podcasts",
+  "sourcePodcastsSearchHint": "Search podcasts or paste RSS feed URL...",
+  "sourcePodcastsAddRss": "Add RSS Feed",
+  "sourcePodcastsSubscribe": "Subscribe",
+  "sourcePodcastsSubscribed": "SUBSCRIBED",
+  "sourcePodcastsSubscribedBtn": "Subscribed",
+  "sourcePodcastsDiscover": "DISCOVER PODCASTS",
+  "sourcePodcastsFeedError": "Could not parse podcast RSS feed",
+
+  "sourceAudiobooksTitle": "Audiobooks",
+  "sourceAudiobooksSearchHint": "Search LibriVox audiobooks by title or author...",
+  "sourceAudiobooksImportLocal": "Import Local Audiobook",
+  "sourceAudiobooksContinue": "CONTINUE LISTENING",
+  "sourceAudiobooksMyBooks": "SAVED & LOCAL AUDIOBOOKS",
+  "sourceAudiobooksPublicDomain": "PUBLIC DOMAIN AUDIOBOOKS",
+
+  "sourceLocalTitle": "Local Files",
+  "sourceLocalPickFiles": "Add Audio Files",
+  "sourceLocalScanFolder": "Scan Folder",
+  "sourceLocalFilterHint": "Filter local audio tracks...",
+  "sourceLocalEmptyTitle": "No local audio files yet",
+  "sourceLocalEmptySub": "Pick MP3, FLAC, M4A, M4B, OGG, or WAV files from your device to play offline.",
+  "sourceLocalAddedCount": "Added {count} local audio track(s)",
+  "@sourceLocalAddedCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "actionPlayAll": "Play All",
+  "actionShuffle": "Shuffle",
+  "searchNoResults": "No results found"
 }

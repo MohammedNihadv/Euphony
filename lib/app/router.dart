@@ -8,6 +8,10 @@ import '../features/home/home_screen.dart';
 import '../features/library/library_screen.dart';
 import '../features/search/search_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/sources/audiobooks_screen.dart';
+import '../features/sources/local_music_screen.dart';
+import '../features/sources/podcasts_screen.dart';
+import '../features/sources/radio_screen.dart';
 import 'euphony_shell.dart';
 
 final routerProvider = GoRouter(
@@ -21,8 +25,10 @@ final routerProvider = GoRouter(
           routes: [
             GoRoute(
               path: '/',
-              pageBuilder: (context, state) =>
-                  NoTransitionPage(key: state.pageKey, child: const HomeScreen()),
+              pageBuilder: (context, state) => NoTransitionPage(
+                key: state.pageKey,
+                child: const HomeScreen(),
+              ),
             ),
           ],
         ),
@@ -43,8 +49,10 @@ final routerProvider = GoRouter(
           routes: [
             GoRoute(
               path: '/library',
-              pageBuilder: (context, state) =>
-                  NoTransitionPage(key: state.pageKey, child: const LibraryScreen()),
+              pageBuilder: (context, state) => NoTransitionPage(
+                key: state.pageKey,
+                child: const LibraryScreen(),
+              ),
             ),
           ],
         ),
@@ -52,8 +60,10 @@ final routerProvider = GoRouter(
           routes: [
             GoRoute(
               path: '/settings',
-              pageBuilder: (context, state) =>
-                  NoTransitionPage(key: state.pageKey, child: const SettingsScreen()),
+              pageBuilder: (context, state) => NoTransitionPage(
+                key: state.pageKey,
+                child: const SettingsScreen(),
+              ),
             ),
           ],
         ),
@@ -80,11 +90,29 @@ final routerProvider = GoRouter(
         ArtistScreen(browseId: state.pathParameters['id']!),
       ),
     ),
+    GoRoute(
+      path: '/radio',
+      pageBuilder: (context, state) =>
+          _buildSmoothPage(state.pageKey, const RadioScreen()),
+    ),
+    GoRoute(
+      path: '/podcasts',
+      pageBuilder: (context, state) =>
+          _buildSmoothPage(state.pageKey, const PodcastsScreen()),
+    ),
+    GoRoute(
+      path: '/audiobooks',
+      pageBuilder: (context, state) =>
+          _buildSmoothPage(state.pageKey, const AudiobooksScreen()),
+    ),
+    GoRoute(
+      path: '/local',
+      pageBuilder: (context, state) =>
+          _buildSmoothPage(state.pageKey, const LocalMusicScreen()),
+    ),
   ],
-  errorBuilder: (context, state) => EuphonyErrorScreen(
-    error: state.error,
-    uri: state.uri,
-  ),
+  errorBuilder: (context, state) =>
+      EuphonyErrorScreen(error: state.error, uri: state.uri),
 );
 
 CustomTransitionPage<void> _buildSmoothPage(LocalKey key, Widget child) {

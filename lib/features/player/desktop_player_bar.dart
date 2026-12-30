@@ -392,6 +392,8 @@ class _CenterTransportSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final controller = ref.read(playerControllerProvider);
     final hasSong = song != null;
+    final isLive = song?.isLive ?? false;
+    final isSpokenWord = song?.isSpokenWord ?? false;
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -400,20 +402,30 @@ class _CenterTransportSection extends ConsumerWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Shuffle
-            IconButton(
-              icon: const Icon(Icons.shuffle_rounded),
-              iconSize: 19,
-              color: !hasSong
-                  ? context.eu.ink.withValues(alpha: 0.25)
-                  : (shuffleEnabled
-                        ? EuBrutal.accent
-                        : context.eu.ink.withValues(alpha: 0.6)),
-              tooltip: 'Shuffle (S)',
-              onPressed: hasSong
-                  ? () => ref.read(shuffleModeProvider.notifier).toggle()
-                  : null,
-            ),
+            if (isSpokenWord)
+              IconButton(
+                icon: const Icon(Icons.replay_10_rounded),
+                iconSize: 20,
+                color: context.eu.ink.withValues(alpha: 0.75),
+                tooltip: '-15s',
+                onPressed: () =>
+                    controller.seekRelative(const Duration(seconds: -15)),
+              )
+            else
+              // Shuffle
+              IconButton(
+                icon: const Icon(Icons.shuffle_rounded),
+                iconSize: 19,
+                color: !hasSong || isLive
+                    ? context.eu.ink.withValues(alpha: 0.25)
+                    : (shuffleEnabled
+                          ? EuBrutal.accent
+                          : context.eu.ink.withValues(alpha: 0.6)),
+                tooltip: 'Shuffle (S)',
+                onPressed: hasSong && !isLive
+                    ? () => ref.read(shuffleModeProvider.notifier).toggle()
+                    : null,
+              ),
 
             const SizedBox(width: 4),
 
@@ -498,115 +510,165 @@ class _CenterTransportSection extends ConsumerWidget {
 
             const SizedBox(width: 4),
 
-            // Repeat
-            IconButton(
-              icon: Icon(
-                repeatMode == LoopMode.one
-                    ? Icons.repeat_one_rounded
-                    : Icons.repeat_rounded,
+            if (isSpokenWord)
+              IconButton(
+                icon: const Icon(Icons.forward_30_rounded),
+                iconSize: 20,
+                color: context.eu.ink.withValues(alpha: 0.75),
+                tooltip: '+30s',
+                onPressed: () =>
+                    controller.seekRelative(const Duration(seconds: 30)),
+              )
+            else
+              // Repeat
+              IconButton(
+                icon: Icon(
+                  repeatMode == LoopMode.one
+                      ? Icons.repeat_one_rounded
+                      : Icons.repeat_rounded,
+                ),
+                iconSize: 19,
+                color: !hasSong || isLive
+                    ? context.eu.ink.withValues(alpha: 0.25)
+                    : (repeatMode != LoopMode.off
+                          ? EuBrutal.accent
+                          : context.eu.ink.withValues(alpha: 0.6)),
+                tooltip: 'Repeat (R)',
+                onPressed: hasSong && !isLive
+                    ? () => ref.read(repeatModeProvider.notifier).cycle()
+                    : null,
               ),
-              iconSize: 19,
-              color: !hasSong
-                  ? context.eu.ink.withValues(alpha: 0.25)
-                  : (repeatMode != LoopMode.off
-                        ? EuBrutal.accent
-                        : context.eu.ink.withValues(alpha: 0.6)),
-              tooltip: 'Repeat (R)',
-              onPressed: hasSong
-                  ? () => ref.read(repeatModeProvider.notifier).cycle()
-                  : null,
-            ),
           ],
         ),
 
         // ── Scrubber slider row ─────────────────────────────────────────────
         SizedBox(
           height: 24,
-          child: Row(
-            children: [
-              // Elapsed time
-              SizedBox(
-                width: 42,
-                child: Text(
-                  !hasSong
-                      ? '0:00'
-                      : formatPlaybackDuration(
-                          Duration(seconds: displayedSeconds.round()),
+          child: isLive
+              ? Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: EuBrutal.alert,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Text(
+                        'LIVE',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.white,
+                          letterSpacing: 0.6,
                         ),
-                  textAlign: TextAlign.right,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    fontWeight: FontWeight.w700,
-                    color: context.eu.ink.withValues(
-                      alpha: hasSong ? 0.6 : 0.35,
+                      ),
                     ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(width: 8),
-
-              // Progress slider
-              Expanded(
-                child: SliderTheme(
-                  data: SliderTheme.of(context).copyWith(
-                    trackHeight: 3.5,
-                    thumbShape: hasSong
-                        ? const RoundSliderThumbShape(
-                            enabledThumbRadius: 6,
-                            elevation: 2,
-                          )
-                        : const RoundSliderThumbShape(enabledThumbRadius: 0),
-                    overlayShape: const RoundSliderOverlayShape(
-                      overlayRadius: 12,
+                    const SizedBox(width: 8),
+                    Text(
+                      song?.albumTitle ?? 'Live Radio Stream',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: context.eu.ink.withValues(alpha: 0.65),
+                      ),
                     ),
-                    activeTrackColor: hasSong
-                        ? EuBrutal.accent
-                        : context.eu.divider,
-                    inactiveTrackColor: context.eu.divider.withValues(
-                      alpha: 0.4,
-                    ),
-                    thumbColor: EuBrutal.accent,
-                    overlayColor: EuBrutal.accent.withValues(alpha: 0.2),
-                  ),
-                  child: Slider(
-                    value: !hasSong
-                        ? 0.0
-                        : displayedSeconds.clamp(
-                            0.0,
-                            maxSeconds > 0 ? maxSeconds : 1.0,
+                  ],
+                )
+              : Row(
+                  children: [
+                    // Elapsed time
+                    SizedBox(
+                      width: 42,
+                      child: Text(
+                        !hasSong
+                            ? '0:00'
+                            : formatPlaybackDuration(
+                                Duration(seconds: displayedSeconds.round()),
+                              ),
+                        textAlign: TextAlign.right,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          fontWeight: FontWeight.w700,
+                          color: context.eu.ink.withValues(
+                            alpha: hasSong ? 0.6 : 0.35,
                           ),
-                    max: !hasSong ? 1.0 : (maxSeconds > 0 ? maxSeconds : 1.0),
-                    onChanged: hasSong ? onSeekChanged : null,
-                    onChangeEnd: hasSong ? onSeekEnded : null,
-                  ),
-                ),
-              ),
-
-              const SizedBox(width: 8),
-
-              // Total duration
-              SizedBox(
-                width: 42,
-                child: Text(
-                  !hasSong
-                      ? '0:00'
-                      : formatPlaybackDuration(
-                          Duration(seconds: maxSeconds.round()),
                         ),
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    fontWeight: FontWeight.w700,
-                    color: context.eu.ink.withValues(
-                      alpha: hasSong ? 0.6 : 0.35,
+                      ),
                     ),
-                  ),
+
+                    const SizedBox(width: 8),
+
+                    // Progress slider
+                    Expanded(
+                      child: SliderTheme(
+                        data: SliderTheme.of(context).copyWith(
+                          trackHeight: 3.5,
+                          thumbShape: hasSong
+                              ? const RoundSliderThumbShape(
+                                  enabledThumbRadius: 6,
+                                  elevation: 2,
+                                )
+                              : const RoundSliderThumbShape(
+                                  enabledThumbRadius: 0,
+                                ),
+                          overlayShape: const RoundSliderOverlayShape(
+                            overlayRadius: 12,
+                          ),
+                          activeTrackColor: hasSong
+                              ? EuBrutal.accent
+                              : context.eu.divider,
+                          inactiveTrackColor: context.eu.divider.withValues(
+                            alpha: 0.4,
+                          ),
+                          thumbColor: EuBrutal.accent,
+                          overlayColor: EuBrutal.accent.withValues(alpha: 0.2),
+                        ),
+                        child: Slider(
+                          value: !hasSong
+                              ? 0.0
+                              : displayedSeconds.clamp(
+                                  0.0,
+                                  maxSeconds > 0 ? maxSeconds : 1.0,
+                                ),
+                          max: !hasSong
+                              ? 1.0
+                              : (maxSeconds > 0 ? maxSeconds : 1.0),
+                          onChanged: hasSong ? onSeekChanged : null,
+                          onChangeEnd: hasSong ? onSeekEnded : null,
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(width: 8),
+
+                    // Total duration
+                    SizedBox(
+                      width: 42,
+                      child: Text(
+                        !hasSong
+                            ? '0:00'
+                            : formatPlaybackDuration(
+                                Duration(seconds: maxSeconds.round()),
+                              ),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          fontWeight: FontWeight.w700,
+                          color: context.eu.ink.withValues(
+                            alpha: hasSong ? 0.6 : 0.35,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
         ),
       ],
     );

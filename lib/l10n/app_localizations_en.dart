@@ -974,4 +974,99 @@ class AppLocalizationsEn extends AppLocalizations {
   String errorCopiedToast(String code) {
     return 'Copied error report ($code) to clipboard!';
   }
+
+  @override
+  String get sourceRadioTitle => 'Radio';
+
+  @override
+  String get sourceRadioSearchHint => 'Search live radio stations or genres...';
+
+  @override
+  String get sourceFilterTopStations => 'Top Voted';
+
+  @override
+  String get sourceFilterSaved => 'Saved';
+
+  @override
+  String get sourceRadioLoadError => 'Could not reach Radio Browser servers';
+
+  @override
+  String get sourceRadioNoSaved => 'Star stations to keep your favorites here';
+
+  @override
+  String get sourcePodcastsTitle => 'Podcasts';
+
+  @override
+  String get sourcePodcastsSearchHint =>
+      'Search podcasts or paste RSS feed URL...';
+
+  @override
+  String get sourcePodcastsAddRss => 'Add RSS Feed';
+
+  @override
+  String get sourcePodcastsSubscribe => 'Subscribe';
+
+  @override
+  String get sourcePodcastsSubscribed => 'SUBSCRIBED';
+
+  @override
+  String get sourcePodcastsSubscribedBtn => 'Subscribed';
+
+  @override
+  String get sourcePodcastsDiscover => 'DISCOVER PODCASTS';
+
+  @override
+  String get sourcePodcastsFeedError => 'Could not parse podcast RSS feed';
+
+  @override
+  String get sourceAudiobooksTitle => 'Audiobooks';
+
+  @override
+  String get sourceAudiobooksSearchHint =>
+      'Search LibriVox audiobooks by title or author...';
+
+  @override
+  String get sourceAudiobooksImportLocal => 'Import Local Audiobook';
+
+  @override
+  String get sourceAudiobooksContinue => 'CONTINUE LISTENING';
+
+  @override
+  String get sourceAudiobooksMyBooks => 'SAVED & LOCAL AUDIOBOOKS';
+
+  @override
+  String get sourceAudiobooksPublicDomain => 'PUBLIC DOMAIN AUDIOBOOKS';
+
+  @override
+  String get sourceLocalTitle => 'Local Files';
+
+  @override
+  String get sourceLocalPickFiles => 'Add Audio Files';
+
+  @override
+  String get sourceLocalScanFolder => 'Scan Folder';
+
+  @override
+  String get sourceLocalFilterHint => 'Filter local audio tracks...';
+
+  @override
+  String get sourceLocalEmptyTitle => 'No local audio files yet';
+
+  @override
+  String get sourceLocalEmptySub =>
+      'Pick MP3, FLAC, M4A, M4B, OGG, or WAV files from your device to play offline.';
+
+  @override
+  String sourceLocalAddedCount(int count) {
+    return 'Added $count local audio track(s)';
+  }
+
+  @override
+  String get actionPlayAll => 'Play All';
+
+  @override
+  String get actionShuffle => 'Shuffle';
+
+  @override
+  String get searchNoResults => 'No results found';
 }

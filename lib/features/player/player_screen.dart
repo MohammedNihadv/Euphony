@@ -118,9 +118,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
           : Stack(
               fit: StackFit.expand,
               children: [
-                Positioned.fill(
-                  child: _PlayerAmbientBackdrop(song: song),
-                ),
+                Positioned.fill(child: _PlayerAmbientBackdrop(song: song)),
                 SafeArea(
                   top: false,
                   child: LayoutBuilder(
@@ -179,7 +177,8 @@ class _PlayerAmbientBackdrop extends StatelessWidget {
                 child: Image.network(
                   artworkUrl,
                   fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
+                  errorBuilder: (context, error, stackTrace) =>
+                      const SizedBox.shrink(),
                 ),
               ),
             ),
@@ -205,7 +204,9 @@ class _PlayerAmbientBackdrop extends StatelessWidget {
                   radius: 0.9,
                   colors: [
                     EuBrutal.accent.withValues(alpha: isDark ? 0.35 : 0.18),
-                    const Color(0xFF9060FA).withValues(alpha: isDark ? 0.18 : 0.08),
+                    const Color(
+                      0xFF9060FA,
+                    ).withValues(alpha: isDark ? 0.18 : 0.08),
                     Colors.transparent,
                   ],
                 ),
@@ -256,8 +257,12 @@ class _NarrowLayout extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final topClearance = MediaQuery.of(context).padding.top + kToolbarHeight + 14.0;
-    final maxArtSize = (viewportHeight - (topClearance + 410.0)).clamp(140.0, 310.0);
+    final topClearance =
+        MediaQuery.of(context).padding.top + kToolbarHeight + 14.0;
+    final maxArtSize = (viewportHeight - (topClearance + 410.0)).clamp(
+      140.0,
+      310.0,
+    );
     return SingleChildScrollView(
       controller: scrollController,
       padding: const EdgeInsets.symmetric(horizontal: EuSpace.xl),
@@ -765,7 +770,8 @@ class _PulsingGlowRingState extends State<_PulsingGlowRing>
 
 void _openArtist(BuildContext context, WidgetRef ref, Song song) {
   final details = ref.read(songDetailsProvider(song)).asData?.value;
-  final artistId = details?.artistId ??
+  final artistId =
+      details?.artistId ??
       (song.artists.isNotEmpty && song.artists.first.browseId != null
           ? song.artists.first.browseId
           : null);
@@ -803,10 +809,7 @@ class _TrackHeader extends ConsumerWidget {
             layoutBuilder: (currentChild, previousChildren) {
               return Stack(
                 alignment: Alignment.centerLeft,
-                children: <Widget>[
-                  ...previousChildren,
-                  ?currentChild,
-                ],
+                children: <Widget>[...previousChildren, ?currentChild],
               );
             },
             transitionBuilder: (child, anim) => FadeTransition(
@@ -896,7 +899,7 @@ class _TrackHeader extends ConsumerWidget {
           ),
         ),
         const SizedBox(width: 12),
-        _DownloadButton(song: song),
+        if (!song.isLive && !song.isLocalFile) _DownloadButton(song: song),
         const SizedBox(width: 4),
         _LikeButton(song: song),
       ],
@@ -920,9 +923,7 @@ class _LikeButton extends ConsumerWidget {
     final isLiked = isLikedAsync.value ?? false;
 
     return _AnimatedIconButton(
-      icon: isLiked
-          ? Icons.favorite_rounded
-          : Icons.favorite_border_rounded,
+      icon: isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
       color: isLiked ? EuBrutal.alert : null,
       onPressed: () async {
         try {
@@ -1085,11 +1086,13 @@ class _GlassScrubberState extends ConsumerState<_GlassScrubber> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final activeSong = ref.watch(activeSongProvider);
+    final isLive = activeSong?.isLive ?? false;
     final position = ref.watch(trackPositionProvider).value ?? Duration.zero;
     final total = ref.watch(totalDurationProvider);
 
     final totalSeconds = (total?.inSeconds ?? 0).toDouble();
-    final hasDuration = totalSeconds > 0;
+    final hasDuration = !isLive && totalSeconds > 0;
     final value = (_dragValue ?? position.inSeconds.toDouble()).clamp(
       0.0,
       hasDuration ? totalSeconds : 1.0,
@@ -1123,59 +1126,122 @@ class _GlassScrubberState extends ConsumerState<_GlassScrubber> {
               width: 1.2,
             ),
           ),
-          child: Column(
-            children: [
-              SliderTheme(
-                data: SliderTheme.of(context).copyWith(
-                  trackHeight: 4,
-                  activeTrackColor: EuBrutal.accent,
-                  inactiveTrackColor: theme.colorScheme.surfaceContainerHighest
-                      .withValues(alpha: 0.5),
-                  thumbColor: Colors.white,
-                  thumbShape: const RoundSliderThumbShape(
-                    enabledThumbRadius: 6,
-                    elevation: 3,
+          child: isLive
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: EuSpace.md,
+                    vertical: 10,
                   ),
-                  overlayShape: SliderComponentShape.noOverlay,
-                ),
-                child: Slider(
-                  value: value,
-                  max: hasDuration ? totalSeconds : 1.0,
-                  onChanged: hasDuration
-                      ? (next) => setState(() => _dragValue = next)
-                      : null,
-                  onChangeEnd: hasDuration
-                      ? (next) {
-                          ref
-                              .read(playerControllerProvider)
-                              .seek(Duration(seconds: next.round()));
-                          setState(() => _dragValue = null);
-                        }
-                      : null,
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: EuSpace.md),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: EuBrutal.alert,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: const BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            const Text(
+                              'LIVE',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 11,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          activeSong?.albumTitle ?? 'Live Internet Radio',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : Column(
                   children: [
-                    Text(
-                      formatPlaybackDuration(Duration(seconds: value.round())),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        fontWeight: FontWeight.w800,
+                    SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        trackHeight: 4,
+                        activeTrackColor: EuBrutal.accent,
+                        inactiveTrackColor: theme
+                            .colorScheme
+                            .surfaceContainerHighest
+                            .withValues(alpha: 0.5),
+                        thumbColor: Colors.white,
+                        thumbShape: const RoundSliderThumbShape(
+                          enabledThumbRadius: 6,
+                          elevation: 3,
+                        ),
+                        overlayShape: SliderComponentShape.noOverlay,
+                      ),
+                      child: Slider(
+                        value: value,
+                        max: hasDuration ? totalSeconds : 1.0,
+                        onChanged: hasDuration
+                            ? (next) => setState(() => _dragValue = next)
+                            : null,
+                        onChangeEnd: hasDuration
+                            ? (next) {
+                                ref
+                                    .read(playerControllerProvider)
+                                    .seek(Duration(seconds: next.round()));
+                                setState(() => _dragValue = null);
+                              }
+                            : null,
                       ),
                     ),
-                    Text(
-                      hasDuration ? formatPlaybackDuration(total!) : '--:--',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        fontWeight: FontWeight.w800,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: EuSpace.md,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            formatPlaybackDuration(
+                              Duration(seconds: value.round()),
+                            ),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          Text(
+                            hasDuration
+                                ? formatPlaybackDuration(total!)
+                                : '--:--',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
-              ),
-            ],
-          ),
         ),
       ),
     );
@@ -1192,6 +1258,8 @@ class _TransportControls extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final controller = ref.read(playerControllerProvider);
+    final activeSong = ref.watch(activeSongProvider);
+    final isSpokenWord = activeSong?.isSpokenWord ?? false;
     final isPlaying = ref.watch(isPlayingProvider);
     final isBuffering = ref.watch(isBufferingProvider);
     final shuffle = ref.watch(shuffleModeProvider);
@@ -1202,12 +1270,21 @@ class _TransportControls extends ConsumerWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          _ToggleButton(
-            icon: Icons.shuffle_rounded,
-            active: shuffle,
-            tooltip: shuffle ? 'Shuffle on' : 'Shuffle off',
-            onPressed: () => ref.read(shuffleModeProvider.notifier).toggle(),
-          ),
+          if (isSpokenWord)
+            _ToggleButton(
+              icon: Icons.replay_10_rounded,
+              active: false,
+              tooltip: '-15s',
+              onPressed: () =>
+                  controller.seekRelative(const Duration(seconds: -15)),
+            )
+          else
+            _ToggleButton(
+              icon: Icons.shuffle_rounded,
+              active: shuffle,
+              tooltip: shuffle ? 'Shuffle on' : 'Shuffle off',
+              onPressed: () => ref.read(shuffleModeProvider.notifier).toggle(),
+            ),
           IconButton(
             iconSize: 30,
             icon: const Icon(Icons.skip_previous_rounded),
@@ -1227,18 +1304,27 @@ class _TransportControls extends ConsumerWidget {
               controller.skipNext();
             },
           ),
-          _ToggleButton(
-            icon: repeat == LoopMode.one
-                ? Icons.repeat_one_rounded
-                : Icons.repeat_rounded,
-            active: repeat != LoopMode.off,
-            tooltip: switch (repeat) {
-              LoopMode.off => 'Repeat off',
-              LoopMode.all => 'Repeat queue',
-              LoopMode.one => 'Repeat track',
-            },
-            onPressed: () => ref.read(repeatModeProvider.notifier).cycle(),
-          ),
+          if (isSpokenWord)
+            _ToggleButton(
+              icon: Icons.forward_30_rounded,
+              active: false,
+              tooltip: '+30s',
+              onPressed: () =>
+                  controller.seekRelative(const Duration(seconds: 30)),
+            )
+          else
+            _ToggleButton(
+              icon: repeat == LoopMode.one
+                  ? Icons.repeat_one_rounded
+                  : Icons.repeat_rounded,
+              active: repeat != LoopMode.off,
+              tooltip: switch (repeat) {
+                LoopMode.off => 'Repeat off',
+                LoopMode.all => 'Repeat queue',
+                LoopMode.one => 'Repeat track',
+              },
+              onPressed: () => ref.read(repeatModeProvider.notifier).cycle(),
+            ),
         ],
       ),
     );
@@ -1467,7 +1553,8 @@ class _GlassBottomActionBar extends ConsumerWidget {
                 _BarButton(
                   icon: Icons.lyrics_outlined,
                   tooltip: 'Lyrics',
-                  onPressed: onLyricsTap ?? () => showLyricsSheet(context, song),
+                  onPressed:
+                      onLyricsTap ?? () => showLyricsSheet(context, song),
                 ),
                 // Live waveform badge or queue button
                 isPlaying
@@ -1638,86 +1725,90 @@ void _showSpeedSheet(BuildContext context, WidgetRef ref) {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-          if (!isDesktop)
-            Center(
-              child: Container(
-                margin: const EdgeInsets.only(top: 12, bottom: 6),
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.25)
-                      : Colors.black.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(2),
+            if (!isDesktop)
+              Center(
+                child: Container(
+                  margin: const EdgeInsets.only(top: 12, bottom: 6),
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.25)
+                        : Colors.black.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
-            ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              EuSpace.lg,
-              EuSpace.md,
-              EuSpace.md,
-              EuSpace.sm,
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.speed_rounded, size: 22, color: EuBrutal.accent),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'PLAYBACK SPEED',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.0,
-                      fontSize: 15,
-                      color: isDark ? Colors.white : Colors.black87,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                EuSpace.lg,
+                EuSpace.md,
+                EuSpace.md,
+                EuSpace.sm,
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.speed_rounded,
+                    size: 22,
+                    color: EuBrutal.accent,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'PLAYBACK SPEED',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.0,
+                        fontSize: 15,
+                        color: isDark ? Colors.white : Colors.black87,
+                      ),
                     ),
                   ),
-                ),
-                if (isDesktop)
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 20),
-                    color: isDark ? Colors.white60 : Colors.black45,
-                    tooltip: 'Close',
-                    onPressed: () => Navigator.pop(context),
-                  ),
-              ],
-            ),
-          ),
-          Divider(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.08)
-                : Colors.black.withValues(alpha: 0.06),
-            thickness: 1,
-            height: 1,
-          ),
-          for (final speed in speeds)
-            ListTile(
-              title: Text(
-                '${speed}x',
-                style: TextStyle(
-                  fontWeight: speed == currentSpeed
-                      ? FontWeight.w900
-                      : FontWeight.w700,
-                  color: speed == currentSpeed
-                      ? EuBrutal.accent
-                      : (isDark ? Colors.white : Colors.black87),
-                ),
+                  if (isDesktop)
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded, size: 20),
+                      color: isDark ? Colors.white60 : Colors.black45,
+                      tooltip: 'Close',
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                ],
               ),
-              trailing: speed == currentSpeed
-                  ? const Icon(Icons.check_rounded, color: EuBrutal.accent)
-                  : null,
-              onTap: () {
-                ref.read(playbackSpeedProvider.notifier).setSpeed(speed);
-                Navigator.pop(context);
-              },
             ),
-          const SizedBox(height: EuSpace.sm),
-        ],
+            Divider(
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.08)
+                  : Colors.black.withValues(alpha: 0.06),
+              thickness: 1,
+              height: 1,
+            ),
+            for (final speed in speeds)
+              ListTile(
+                title: Text(
+                  '${speed}x',
+                  style: TextStyle(
+                    fontWeight: speed == currentSpeed
+                        ? FontWeight.w900
+                        : FontWeight.w700,
+                    color: speed == currentSpeed
+                        ? EuBrutal.accent
+                        : (isDark ? Colors.white : Colors.black87),
+                  ),
+                ),
+                trailing: speed == currentSpeed
+                    ? const Icon(Icons.check_rounded, color: EuBrutal.accent)
+                    : null,
+                onTap: () {
+                  ref.read(playbackSpeedProvider.notifier).setSpeed(speed);
+                  Navigator.pop(context);
+                },
+              ),
+            const SizedBox(height: EuSpace.sm),
+          ],
+        ),
       ),
     ),
-  ),
-);
+  );
 
   if (isDesktop) {
     showDialog<void>(
@@ -1761,86 +1852,90 @@ void _showSleepTimerSheet(BuildContext context, WidgetRef ref) {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-          if (!isDesktop)
-            Center(
-              child: Container(
-                margin: const EdgeInsets.only(top: 12, bottom: 6),
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.25)
-                      : Colors.black.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(2),
+            if (!isDesktop)
+              Center(
+                child: Container(
+                  margin: const EdgeInsets.only(top: 12, bottom: 6),
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.25)
+                        : Colors.black.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
-            ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              EuSpace.lg,
-              EuSpace.md,
-              EuSpace.md,
-              EuSpace.sm,
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.bedtime_rounded, size: 22, color: EuBrutal.accent),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'SLEEP TIMER',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1.0,
-                      fontSize: 15,
-                      color: isDark ? Colors.white : Colors.black87,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                EuSpace.lg,
+                EuSpace.md,
+                EuSpace.md,
+                EuSpace.sm,
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.bedtime_rounded,
+                    size: 22,
+                    color: EuBrutal.accent,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'SLEEP TIMER',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.0,
+                        fontSize: 15,
+                        color: isDark ? Colors.white : Colors.black87,
+                      ),
                     ),
                   ),
-                ),
-                if (isDesktop)
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 20),
-                    color: isDark ? Colors.white60 : Colors.black45,
-                    tooltip: 'Close',
-                    onPressed: () => Navigator.pop(context),
-                  ),
-              ],
-            ),
-          ),
-          Divider(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.08)
-                : Colors.black.withValues(alpha: 0.06),
-            thickness: 1,
-            height: 1,
-          ),
-          for (final preset in SleepTimerPreset.values)
-            ListTile(
-              title: Text(
-                preset.label,
-                style: TextStyle(
-                  fontWeight: preset == currentPreset
-                      ? FontWeight.w900
-                      : FontWeight.w700,
-                  color: preset == currentPreset
-                      ? EuBrutal.accent
-                      : (isDark ? Colors.white : Colors.black87),
-                ),
+                  if (isDesktop)
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded, size: 20),
+                      color: isDark ? Colors.white60 : Colors.black45,
+                      tooltip: 'Close',
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                ],
               ),
-              trailing: preset == currentPreset
-                  ? const Icon(Icons.check_rounded, color: EuBrutal.accent)
-                  : null,
-              onTap: () {
-                ref.read(sleepTimerProvider.notifier).setPreset(preset);
-                Navigator.pop(context);
-              },
             ),
-          const SizedBox(height: EuSpace.sm),
-        ],
+            Divider(
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.08)
+                  : Colors.black.withValues(alpha: 0.06),
+              thickness: 1,
+              height: 1,
+            ),
+            for (final preset in SleepTimerPreset.values)
+              ListTile(
+                title: Text(
+                  preset.label,
+                  style: TextStyle(
+                    fontWeight: preset == currentPreset
+                        ? FontWeight.w900
+                        : FontWeight.w700,
+                    color: preset == currentPreset
+                        ? EuBrutal.accent
+                        : (isDark ? Colors.white : Colors.black87),
+                  ),
+                ),
+                trailing: preset == currentPreset
+                    ? const Icon(Icons.check_rounded, color: EuBrutal.accent)
+                    : null,
+                onTap: () {
+                  ref.read(sleepTimerProvider.notifier).setPreset(preset);
+                  Navigator.pop(context);
+                },
+              ),
+            const SizedBox(height: EuSpace.sm),
+          ],
+        ),
       ),
     ),
-  ),
-);
+  );
 
   if (isDesktop) {
     showDialog<void>(
@@ -1927,16 +2022,14 @@ class _ScrollToLyricsPrompt extends StatelessWidget {
 }
 
 class _EmbeddedLyricsCard extends ConsumerStatefulWidget {
-  const _EmbeddedLyricsCard({
-    required this.song,
-    this.isFullHeight = false,
-  });
+  const _EmbeddedLyricsCard({required this.song, this.isFullHeight = false});
 
   final Song song;
   final bool isFullHeight;
 
   @override
-  ConsumerState<_EmbeddedLyricsCard> createState() => _EmbeddedLyricsCardState();
+  ConsumerState<_EmbeddedLyricsCard> createState() =>
+      _EmbeddedLyricsCardState();
 }
 
 class _EmbeddedLyricsCardState extends ConsumerState<_EmbeddedLyricsCard> {
@@ -1985,7 +2078,9 @@ class _EmbeddedLyricsCardState extends ConsumerState<_EmbeddedLyricsCard> {
         : (widget.isFullHeight ? 520.0 : 380.0);
     final viewportCenter = viewportHeight / 2;
     final targetOffset =
-        (activeIndex * itemHeight) + topPadding - (viewportCenter - itemHeight / 2);
+        (activeIndex * itemHeight) +
+        topPadding -
+        (viewportCenter - itemHeight / 2);
     final clampedOffset = targetOffset.clamp(
       0.0,
       _scrollController.position.maxScrollExtent,
@@ -2065,13 +2160,18 @@ class _EmbeddedLyricsCardState extends ConsumerState<_EmbeddedLyricsCard> {
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                 icon: Icon(
                   Icons.share_outlined,
-                  color: isDark ? Colors.white70 : context.eu.ink.withValues(alpha: 0.70),
+                  color: isDark
+                      ? Colors.white70
+                      : context.eu.ink.withValues(alpha: 0.70),
                 ),
                 tooltip: 'Copy lyrics',
                 onPressed: () {
                   final SongLyrics? lyrics = lyricsAsync.asData?.value;
-                  final textToShare = lyrics?.plainLyrics ??
-                      lyrics?.syncedLines.map((LyricLine l) => l.text).join('\n');
+                  final textToShare =
+                      lyrics?.plainLyrics ??
+                      lyrics?.syncedLines
+                          .map((LyricLine l) => l.text)
+                          .join('\n');
                   if (textToShare != null && textToShare.isNotEmpty) {
                     Clipboard.setData(ClipboardData(text: textToShare));
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -2087,7 +2187,10 @@ class _EmbeddedLyricsCardState extends ConsumerState<_EmbeddedLyricsCard> {
                 const SizedBox(width: 8),
                 TextButton(
                   style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
                     minimumSize: Size.zero,
                     backgroundColor: isDark
                         ? Colors.white.withValues(alpha: 0.10)
@@ -2131,7 +2234,9 @@ class _EmbeddedLyricsCardState extends ConsumerState<_EmbeddedLyricsCard> {
                   child: Text(
                     'Lyrics not available for this track',
                     style: TextStyle(
-                      color: isDark ? Colors.white54 : context.eu.ink.withValues(alpha: 0.50),
+                      color: isDark
+                          ? Colors.white54
+                          : context.eu.ink.withValues(alpha: 0.50),
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                     ),
@@ -2139,12 +2244,16 @@ class _EmbeddedLyricsCardState extends ConsumerState<_EmbeddedLyricsCard> {
                 ),
                 data: (lyrics) {
                   if (lyrics == null ||
-                      (!lyrics.isSynced && (lyrics.plainLyrics == null || lyrics.plainLyrics!.isEmpty))) {
+                      (!lyrics.isSynced &&
+                          (lyrics.plainLyrics == null ||
+                              lyrics.plainLyrics!.isEmpty))) {
                     return Center(
                       child: Text(
                         'Lyrics not available for this track',
                         style: TextStyle(
-                          color: isDark ? Colors.white54 : context.eu.ink.withValues(alpha: 0.50),
+                          color: isDark
+                              ? Colors.white54
+                              : context.eu.ink.withValues(alpha: 0.50),
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
                         ),
@@ -2178,7 +2287,8 @@ class _EmbeddedLyricsCardState extends ConsumerState<_EmbeddedLyricsCard> {
                               if (notification is ScrollStartNotification &&
                                   notification.dragDetails != null) {
                                 _onUserScrollStart();
-                              } else if (notification is ScrollEndNotification &&
+                              } else if (notification
+                                      is ScrollEndNotification &&
                                   notification.dragDetails != null) {
                                 _onUserScrollEnd();
                               }
@@ -2198,20 +2308,26 @@ class _EmbeddedLyricsCardState extends ConsumerState<_EmbeddedLyricsCard> {
                               final isActive = index == activeIndex;
 
                               return Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 4),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 4,
+                                ),
                                 child: Material(
                                   color: Colors.transparent,
                                   child: InkWell(
                                     borderRadius: BorderRadius.circular(18),
                                     onTap: () {
                                       HapticFeedback.lightImpact();
-                                      setState(() => _isUserScrolledAway = false);
+                                      setState(
+                                        () => _isUserScrolledAway = false,
+                                      );
                                       ref
                                           .read(playerControllerProvider)
                                           .seek(line.timestamp);
                                     },
                                     child: AnimatedContainer(
-                                      duration: const Duration(milliseconds: 240),
+                                      duration: const Duration(
+                                        milliseconds: 240,
+                                      ),
                                       curve: Curves.easeOutCubic,
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 18,
@@ -2220,22 +2336,36 @@ class _EmbeddedLyricsCardState extends ConsumerState<_EmbeddedLyricsCard> {
                                       decoration: BoxDecoration(
                                         color: isActive
                                             ? (isDark
-                                                ? Colors.white.withValues(alpha: 0.14)
-                                                : EuBrutal.accent.withValues(alpha: 0.12))
+                                                  ? Colors.white.withValues(
+                                                      alpha: 0.14,
+                                                    )
+                                                  : EuBrutal.accent.withValues(
+                                                      alpha: 0.12,
+                                                    ))
                                             : Colors.transparent,
                                         borderRadius: BorderRadius.circular(18),
                                         border: isActive
                                             ? Border.all(
                                                 color: isDark
-                                                    ? Colors.white.withValues(alpha: 0.24)
-                                                    : EuBrutal.accent.withValues(alpha: 0.35),
+                                                    ? Colors.white.withValues(
+                                                        alpha: 0.24,
+                                                      )
+                                                    : EuBrutal.accent
+                                                          .withValues(
+                                                            alpha: 0.35,
+                                                          ),
                                                 width: 1.2,
                                               )
                                             : null,
                                         boxShadow: isActive
                                             ? [
                                                 BoxShadow(
-                                                  color: EuBrutal.accent.withValues(alpha: isDark ? 0.30 : 0.15),
+                                                  color: EuBrutal.accent
+                                                      .withValues(
+                                                        alpha: isDark
+                                                            ? 0.30
+                                                            : 0.15,
+                                                      ),
                                                   blurRadius: 20,
                                                   spreadRadius: 1,
                                                   offset: const Offset(0, 4),
@@ -2244,13 +2374,21 @@ class _EmbeddedLyricsCardState extends ConsumerState<_EmbeddedLyricsCard> {
                                             : null,
                                       ),
                                       child: AnimatedDefaultTextStyle(
-                                        duration: const Duration(milliseconds: 220),
+                                        duration: const Duration(
+                                          milliseconds: 220,
+                                        ),
                                         style: TextStyle(
                                           color: isActive
-                                              ? (isDark ? Colors.white : Colors.black)
+                                              ? (isDark
+                                                    ? Colors.white
+                                                    : Colors.black)
                                               : (isDark
-                                                  ? Colors.white.withValues(alpha: 0.36)
-                                                  : context.eu.ink.withValues(alpha: 0.36)),
+                                                    ? Colors.white.withValues(
+                                                        alpha: 0.36,
+                                                      )
+                                                    : context.eu.ink.withValues(
+                                                        alpha: 0.36,
+                                                      )),
                                           fontSize: isActive ? 24.0 : 19.0,
                                           fontWeight: isActive
                                               ? FontWeight.w900
@@ -2260,9 +2398,12 @@ class _EmbeddedLyricsCardState extends ConsumerState<_EmbeddedLyricsCard> {
                                           shadows: isActive
                                               ? [
                                                   Shadow(
-                                                    color: EuBrutal.accent.withValues(
-                                                      alpha: isDark ? 0.60 : 0.25,
-                                                    ),
+                                                    color: EuBrutal.accent
+                                                        .withValues(
+                                                          alpha: isDark
+                                                              ? 0.60
+                                                              : 0.25,
+                                                        ),
                                                     blurRadius: 18,
                                                   ),
                                                 ]
@@ -2281,7 +2422,9 @@ class _EmbeddedLyricsCardState extends ConsumerState<_EmbeddedLyricsCard> {
                         AnimatedPositioned(
                           duration: const Duration(milliseconds: 260),
                           curve: Curves.easeOutCubic,
-                          bottom: (_isUserScrolledAway && activeIndex >= 0) ? 16 : -70,
+                          bottom: (_isUserScrolledAway && activeIndex >= 0)
+                              ? 16
+                              : -70,
                           left: 0,
                           right: 0,
                           child: Center(
@@ -2298,7 +2441,10 @@ class _EmbeddedLyricsCardState extends ConsumerState<_EmbeddedLyricsCard> {
                                 ),
                                 decoration: BoxDecoration(
                                   gradient: const LinearGradient(
-                                    colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
+                                    colors: [
+                                      Color(0xFF8B5CF6),
+                                      Color(0xFF6D28D9),
+                                    ],
                                   ),
                                   borderRadius: BorderRadius.circular(24),
                                   border: Border.all(
@@ -2307,12 +2453,16 @@ class _EmbeddedLyricsCardState extends ConsumerState<_EmbeddedLyricsCard> {
                                   ),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.45),
+                                      color: Colors.black.withValues(
+                                        alpha: 0.45,
+                                      ),
                                       blurRadius: 16,
                                       offset: const Offset(0, 4),
                                     ),
                                     BoxShadow(
-                                      color: EuBrutal.accent.withValues(alpha: 0.30),
+                                      color: EuBrutal.accent.withValues(
+                                        alpha: 0.30,
+                                      ),
                                       blurRadius: 14,
                                       offset: const Offset(0, 2),
                                     ),
@@ -2321,7 +2471,11 @@ class _EmbeddedLyricsCardState extends ConsumerState<_EmbeddedLyricsCard> {
                                 child: const Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(Icons.sync_rounded, color: Colors.white, size: 16),
+                                    Icon(
+                                      Icons.sync_rounded,
+                                      color: Colors.white,
+                                      size: 16,
+                                    ),
                                     SizedBox(width: 8),
                                     Text(
                                       'Sync with playback',
@@ -2350,12 +2504,18 @@ class _EmbeddedLyricsCardState extends ConsumerState<_EmbeddedLyricsCard> {
                       .toList();
 
                   return ListView.builder(
-                    padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 8),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 20,
+                      horizontal: 8,
+                    ),
                     physics: const BouncingScrollPhysics(),
                     itemCount: lines.length,
                     itemBuilder: (context, index) {
                       return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 8,
+                          horizontal: 8,
+                        ),
                         child: Text(
                           lines[index],
                           style: TextStyle(
@@ -2384,9 +2544,13 @@ class _EmbeddedLyricsCardState extends ConsumerState<_EmbeddedLyricsCard> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  lyricsAsync.asData?.value?.isSynced == true ? 'Line-synced' : 'Unsynced',
+                  lyricsAsync.asData?.value?.isSynced == true
+                      ? 'Line-synced'
+                      : 'Unsynced',
                   style: TextStyle(
-                    color: isDark ? Colors.white54 : context.eu.ink.withValues(alpha: 0.54),
+                    color: isDark
+                        ? Colors.white54
+                        : context.eu.ink.withValues(alpha: 0.54),
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                   ),
@@ -2395,7 +2559,9 @@ class _EmbeddedLyricsCardState extends ConsumerState<_EmbeddedLyricsCard> {
                 Text(
                   '•',
                   style: TextStyle(
-                    color: isDark ? Colors.white24 : context.eu.ink.withValues(alpha: 0.24),
+                    color: isDark
+                        ? Colors.white24
+                        : context.eu.ink.withValues(alpha: 0.24),
                     fontSize: 11,
                   ),
                 ),
@@ -2403,7 +2569,9 @@ class _EmbeddedLyricsCardState extends ConsumerState<_EmbeddedLyricsCard> {
                 Text(
                   'Provided by LRCLIB',
                   style: TextStyle(
-                    color: isDark ? Colors.white38 : context.eu.ink.withValues(alpha: 0.38),
+                    color: isDark
+                        ? Colors.white38
+                        : context.eu.ink.withValues(alpha: 0.38),
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
                   ),
@@ -2429,12 +2597,12 @@ class _ArtistInfoCard extends ConsumerWidget {
     final detailsAsync = ref.watch(songDetailsProvider(song));
     final SongDetails? details = detailsAsync.asData?.value;
 
-    final artistName = details?.artistName ??
+    final artistName =
+        details?.artistName ??
         (song.artistNames.isEmpty ? 'Artist' : song.artistNames);
     final subscribers = details?.artistSubscribers ?? 'Artist';
-    final artworkUrl = details?.artistThumbnailUrl ??
-        song.artwork?.max ??
-        song.artworkUrl;
+    final artworkUrl =
+        details?.artistThumbnailUrl ?? song.artwork?.max ?? song.artworkUrl;
 
     return Container(
       decoration: BoxDecoration(
@@ -2516,7 +2684,10 @@ class _ArtistInfoCard extends ConsumerWidget {
                         top: 14,
                         left: 14,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.black.withValues(alpha: 0.40),
                             borderRadius: BorderRadius.circular(12),
@@ -2580,7 +2751,10 @@ class _ArtistInfoCard extends ConsumerWidget {
                       ),
                       const SizedBox(width: 12),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: isDark
                               ? Colors.white.withValues(alpha: 0.12)
@@ -2608,7 +2782,9 @@ class _ArtistInfoCard extends ConsumerWidget {
                             Icon(
                               Icons.arrow_forward_ios_rounded,
                               size: 11,
-                              color: isDark ? Colors.white70 : context.eu.ink.withValues(alpha: 0.70),
+                              color: isDark
+                                  ? Colors.white70
+                                  : context.eu.ink.withValues(alpha: 0.70),
                             ),
                           ],
                         ),
@@ -2650,8 +2826,18 @@ class _SongDetailsCardState extends ConsumerState<_SongDetailsCard> {
 
   String _formatDate(DateTime date) {
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     return '${months[date.month - 1]} ${date.day}, ${date.year}';
   }
@@ -2692,17 +2878,14 @@ class _SongDetailsCardState extends ConsumerState<_SongDetailsCard> {
         spans.add(
           TextSpan(
             text: text.substring(currentIndex, match.start),
-            style: TextStyle(
-              color: regularColor,
-              fontSize: 13.5,
-              height: 1.45,
-            ),
+            style: TextStyle(color: regularColor, fontSize: 13.5, height: 1.45),
           ),
         );
       }
 
       final matchText = match.group(0)!;
-      final isUrl = matchText.startsWith('http://') || matchText.startsWith('https://');
+      final isUrl =
+          matchText.startsWith('http://') || matchText.startsWith('https://');
 
       if (isUrl) {
         spans.add(
@@ -2762,11 +2945,7 @@ class _SongDetailsCardState extends ConsumerState<_SongDetailsCard> {
       spans.add(
         TextSpan(
           text: text.substring(currentIndex),
-          style: TextStyle(
-            color: regularColor,
-            fontSize: 13.5,
-            height: 1.45,
-          ),
+          style: TextStyle(color: regularColor, fontSize: 13.5, height: 1.45),
         ),
       );
     }
@@ -2926,12 +3105,16 @@ class _SongDetailsCardState extends ConsumerState<_SongDetailsCard> {
                   ? CrossFadeState.showSecond
                   : CrossFadeState.showFirst,
               firstChild: Text.rich(
-                TextSpan(children: _buildDescriptionSpans(description, isDark, ink)),
+                TextSpan(
+                  children: _buildDescriptionSpans(description, isDark, ink),
+                ),
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
               ),
               secondChild: Text.rich(
-                TextSpan(children: _buildDescriptionSpans(description, isDark, ink)),
+                TextSpan(
+                  children: _buildDescriptionSpans(description, isDark, ink),
+                ),
               ),
             ),
             const SizedBox(height: 8),
@@ -2955,8 +3138,8 @@ class _SongDetailsCardState extends ConsumerState<_SongDetailsCard> {
               detailsAsync.isLoading
                   ? 'Loading track description...'
                   : (widget.song.albumTitle != null
-                      ? 'Album: ${widget.song.albumTitle}'
-                      : 'No additional description for this track.'),
+                        ? 'Album: ${widget.song.albumTitle}'
+                        : 'No additional description for this track.'),
               style: TextStyle(
                 color: isDark
                     ? Colors.white.withValues(alpha: 0.60)

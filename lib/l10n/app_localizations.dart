@@ -1845,6 +1845,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Copied error report ({code}) to clipboard!'**
   String errorCopiedToast(String code);
+
+  /// No description provided for @sourceRadioTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio'**
+  String get sourceRadioTitle;
+
+  /// No description provided for @sourceRadioSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search live radio stations or genres...'**
+  String get sourceRadioSearchHint;
+
+  /// No description provided for @sourceFilterTopStations.
+  ///
+  /// In en, this message translates to:
+  /// **'Top Voted'**
+  String get sourceFilterTopStations;
+
+  /// No description provided for @sourceFilterSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get sourceFilterSaved;
+
+  /// No description provided for @sourceRadioLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach Radio Browser servers'**
+  String get sourceRadioLoadError;
+
+  /// No description provided for @sourceRadioNoSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Star stations to keep your favorites here'**
+  String get sourceRadioNoSaved;
+
+  /// No description provided for @sourcePodcastsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Podcasts'**
+  String get sourcePodcastsTitle;
+
+  /// No description provided for @sourcePodcastsSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search podcasts or paste RSS feed URL...'**
+  String get sourcePodcastsSearchHint;
+
+  /// No description provided for @sourcePodcastsAddRss.
+  ///
+  /// In en, this message translates to:
+  /// **'Add RSS Feed'**
+  String get sourcePodcastsAddRss;
+
+  /// No description provided for @sourcePodcastsSubscribe.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe'**
+  String get sourcePodcastsSubscribe;
+
+  /// No description provided for @sourcePodcastsSubscribed.
+  ///
+  /// In en, this message translates to:
+  /// **'SUBSCRIBED'**
+  String get sourcePodcastsSubscribed;
+
+  /// No description provided for @sourcePodcastsSubscribedBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribed'**
+  String get sourcePodcastsSubscribedBtn;
+
+  /// No description provided for @sourcePodcastsDiscover.
+  ///
+  /// In en, this message translates to:
+  /// **'DISCOVER PODCASTS'**
+  String get sourcePodcastsDiscover;
+
+  /// No description provided for @sourcePodcastsFeedError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not parse podcast RSS feed'**
+  String get sourcePodcastsFeedError;
+
+  /// No description provided for @sourceAudiobooksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Audiobooks'**
+  String get sourceAudiobooksTitle;
+
+  /// No description provided for @sourceAudiobooksSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search LibriVox audiobooks by title or author...'**
+  String get sourceAudiobooksSearchHint;
+
+  /// No description provided for @sourceAudiobooksImportLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Local Audiobook'**
+  String get sourceAudiobooksImportLocal;
+
+  /// No description provided for @sourceAudiobooksContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'CONTINUE LISTENING'**
+  String get sourceAudiobooksContinue;
+
+  /// No description provided for @sourceAudiobooksMyBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'SAVED & LOCAL AUDIOBOOKS'**
+  String get sourceAudiobooksMyBooks;
+
+  /// No description provided for @sourceAudiobooksPublicDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'PUBLIC DOMAIN AUDIOBOOKS'**
+  String get sourceAudiobooksPublicDomain;
+
+  /// No description provided for @sourceLocalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Local Files'**
+  String get sourceLocalTitle;
+
+  /// No description provided for @sourceLocalPickFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Audio Files'**
+  String get sourceLocalPickFiles;
+
+  /// No description provided for @sourceLocalScanFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan Folder'**
+  String get sourceLocalScanFolder;
+
+  /// No description provided for @sourceLocalFilterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter local audio tracks...'**
+  String get sourceLocalFilterHint;
+
+  /// No description provided for @sourceLocalEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No local audio files yet'**
+  String get sourceLocalEmptyTitle;
+
+  /// No description provided for @sourceLocalEmptySub.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick MP3, FLAC, M4A, M4B, OGG, or WAV files from your device to play offline.'**
+  String get sourceLocalEmptySub;
+
+  /// No description provided for @sourceLocalAddedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {count} local audio track(s)'**
+  String sourceLocalAddedCount(int count);
+
+  /// No description provided for @actionPlayAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Play All'**
+  String get actionPlayAll;
+
+  /// No description provided for @actionShuffle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle'**
+  String get actionShuffle;
+
+  /// No description provided for @searchNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No results found'**
+  String get searchNoResults;
 }
 
 class _AppLocalizationsDelegate

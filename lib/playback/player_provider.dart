@@ -10,6 +10,7 @@ import 'package:youtube_explode_dart/youtube_explode_dart.dart' as yt_explode;
 
 import '../core/log.dart';
 import '../core/util/permissions.dart';
+import '../data/local/media_sources_providers.dart';
 import '../data/providers.dart';
 import '../data/remote/innertube/innertube_client.dart' hide kIsWeb;
 import '../data/remote/innertube/innertube_utils.dart';
@@ -480,11 +481,33 @@ final playerControllerProvider = Provider<PlayerController>((ref) {
     onError: (message) =>
         ref.read(playbackErrorProvider.notifier).report(message),
     fetchAutoplay: (seed) async {
-      // Only when the user has autoplay on; otherwise the queue simply ends.
-      if (!ref.read(settingsRepositoryProvider).autoPlaySimilar) {
+      // Only fetch YouTube related tracks for music songs, never for radio,
+      // podcasts, audiobooks, or local files.
+      if (seed.isLive ||
+          seed.kind == SongKind.radio ||
+          seed.isSpokenWord ||
+          seed.isLocalFile ||
+          seed.streamUrl != null ||
+          !ref.read(settingsRepositoryProvider).autoPlaySimilar) {
         return const <Song>[];
       }
       return ref.read(musicDetailRepositoryProvider).relatedSongs(seed.id);
+    },
+    getResumePosition: (song) {
+      if (!song.isSpokenWord) return null;
+      return ref.read(mediaSourcesStoreProvider).readResumePosition(song.id);
+    },
+    onSaveProgress: (song, position, totalDuration) {
+      if (!song.isSpokenWord) return;
+      unawaited(
+        ref
+            .read(playbackProgressProvider.notifier)
+            .record(
+              song: song,
+              position: position,
+              totalDuration: totalDuration,
+            ),
+      );
     },
   );
 
@@ -557,6 +580,9 @@ class PlayerController {
     void Function()? onEnableShuffle,
     void Function(String message)? onError,
     Future<List<Song>> Function(Song seed)? fetchAutoplay,
+    Duration? Function(Song song)? getResumePosition,
+    void Function(Song song, Duration position, Duration? totalDuration)?
+    onSaveProgress,
     // ignore: prefer_initializing_formals
   }) : assert(client != null || clientProvider != null),
        _client = client,
@@ -578,7 +604,11 @@ class PlayerController {
        // ignore: prefer_initializing_formals
        _onError = onError,
        // ignore: prefer_initializing_formals
-       _fetchAutoplay = fetchAutoplay {
+       _fetchAutoplay = fetchAutoplay,
+       // ignore: prefer_initializing_formals
+       _getResumePosition = getResumePosition,
+       // ignore: prefer_initializing_formals
+       _onSaveProgress = onSaveProgress {
     _discordRpc.setEnabled(_discordRpcEnabled());
     _setupListeners();
   }
@@ -600,6 +630,10 @@ class PlayerController {
   /// Returns related tracks to extend the queue with when it runs out. Null or
   /// an empty result simply ends playback.
   final Future<List<Song>> Function(Song seed)? _fetchAutoplay;
+  final Duration? Function(Song song)? _getResumePosition;
+  final void Function(Song song, Duration position, Duration? totalDuration)?
+  _onSaveProgress;
+  DateTime? _lastSavedProgressAt;
 
   /// Guards against firing autoplay twice for the same queue-end.
   bool _loadingAutoplay = false;
@@ -719,7 +753,23 @@ class PlayerController {
       // position). If we see position within 1 s of duration and the player is
       // still in `ready` state for 2 s, treat it as a natural completion.
       final duration = _player.duration;
+      final activeSong = _queue.currentSong;
+      if (activeSong != null &&
+          activeSong.isSpokenWord &&
+          position > Duration.zero) {
+        final now = DateTime.now();
+        if (_lastSavedProgressAt == null ||
+            now.difference(_lastSavedProgressAt!).inSeconds >= 5) {
+          _lastSavedProgressAt = now;
+          _onSaveProgress?.call(
+            activeSong,
+            position,
+            duration ?? activeSong.duration,
+          );
+        }
+      }
       if (duration != null &&
+          !(activeSong?.isLive ?? false) &&
           duration > const Duration(seconds: 5) &&
           position >= duration - const Duration(seconds: 1) &&
           _player.processingState == ProcessingState.ready &&
@@ -893,10 +943,17 @@ class PlayerController {
   }
 
   Future<void> playSong(Song song) async {
+    _persistCurrentProgress();
     _queue.playQueue([song], shuffle: _shuffleEnabled());
     await _playCurrent();
-    // Pre-populate queue with related tracks (Demus / YouTube Music radio mix)
-    unawaited(_autoPopulateQueue(song));
+    // Pre-populate queue with related music tracks when appropriate.
+    if (!song.isLive &&
+        !song.isSpokenWord &&
+        !song.isLocalFile &&
+        song.kind != SongKind.radio &&
+        song.streamUrl == null) {
+      unawaited(_autoPopulateQueue(song));
+    }
   }
 
   /// Automatically populates the play queue with related radio tracks when a
@@ -969,7 +1026,13 @@ class PlayerController {
     final token = _startNewLoad();
     _isLoadingSource = true;
     _currentSourceDirect = false;
-    _lastPosition = resumeAt ?? Duration.zero;
+    final effectiveResumeAt =
+        resumeAt ??
+        (excludeClients.isEmpty && song.isSpokenWord
+            ? _getResumePosition?.call(song)
+            : null);
+    _lastPosition = effectiveResumeAt ?? Duration.zero;
+    _lastSavedProgressAt = null;
 
     final existingCached = _streams[song.id];
     final usedCached =
@@ -1038,21 +1101,21 @@ class PlayerController {
           );
         }
         if (_disposed || token.isCompleted) return;
-        if (resumeAt == null && _player.playing) {
+        if (effectiveResumeAt == null && _player.playing) {
           await _quickFadeOut();
         }
         if (_disposed || token.isCompleted) return;
         await _player.setAudioSource(AudioSource.uri(playbackUri));
         if (_disposed || token.isCompleted) return;
-        if (resumeAt != null && resumeAt > Duration.zero) {
-          await _player.seek(resumeAt);
+        if (effectiveResumeAt != null && effectiveResumeAt > Duration.zero) {
+          await _player.seek(effectiveResumeAt);
           if (_disposed || token.isCompleted) return;
         }
         _mediaControls.updateSong(song);
         _discordRpc.updateActivity(
           song: song,
           isPlaying: true,
-          position: resumeAt ?? Duration.zero,
+          position: effectiveResumeAt ?? Duration.zero,
           duration: _player.duration,
         );
         await _player.play();
@@ -1152,6 +1215,11 @@ class PlayerController {
         return;
       }
       final nextSong = _queue.queue[nextIndex];
+      if (nextSong.streamUrl != null ||
+          nextSong.isLive ||
+          nextSong.localPath != null) {
+        return;
+      }
       final cached = _streams[nextSong.id];
       if (cached != null && !cached.isStale) return;
       _log.fine('pre-resolving upcoming track: ${nextSong.title}');
@@ -1177,7 +1245,17 @@ class PlayerController {
       _log.fine('stream for ${song.id} expired, re-resolving');
     }
 
-    // 0. Check offline downloads directory first (100% offline playback)
+    // 0. Check direct local file path or offline downloads first
+    try {
+      if (!kIsWeb && song.localPath != null && song.localPath!.isNotEmpty) {
+        final localFile = File(song.localPath!);
+        if (localFile.existsSync()) {
+          _log.info('playing ${song.id} from local path ${localFile.path}');
+          return ResolvedStream(localFile.uri.toString(), direct: true);
+        }
+      }
+    } catch (_) {}
+
     try {
       final docDir = await getApplicationDocumentsDirectory();
       final file = File('${docDir.path}/offline_audio/${song.id}.audio');
@@ -1186,6 +1264,13 @@ class PlayerController {
         return ResolvedStream(file.uri.toString(), direct: true);
       }
     } catch (_) {}
+
+    // 0b. Direct non-InnerTube streams (Radio Browser, Podcast RSS, LibriVox)
+    final direct = resolveDirectStream(song);
+    if (direct != null) {
+      _log.info('playing ${song.id} via direct URL');
+      return direct;
+    }
 
     // 1. Primary engine: InnertubeClient (VISIONOS -> IOS_PRODUCER -> remote config)
     try {
@@ -1258,6 +1343,7 @@ class PlayerController {
   Future<void> togglePlayPause() async {
     if (_isDebounced()) return;
     if (_player.playing) {
+      _persistCurrentProgress();
       await _player.pause();
     } else if (_player.processingState == ProcessingState.completed ||
         _player.audioSource == null) {
@@ -1283,15 +1369,48 @@ class PlayerController {
   Future<void> pause() async {
     if (!_player.playing) return;
     if (_isDebounced()) return;
+    _persistCurrentProgress();
     await _player.pause();
   }
 
   Future<void> seek(Duration position) async {
+    final song = _queue.currentSong;
+    if (song?.isLive ?? false) return;
     await _player.seek(position);
+    if (song != null && song.isSpokenWord) {
+      _onSaveProgress?.call(song, position, _player.duration ?? song.duration);
+    }
+  }
+
+  /// Jumps forward or backward by [delta] (for podcast/audiobook ±15s/±30s).
+  Future<void> seekRelative(Duration delta) async {
+    final song = _queue.currentSong;
+    if (song == null || song.isLive) return;
+    final current = _player.position;
+    final total = _player.duration ?? song.duration;
+    var target = current + delta;
+    if (target < Duration.zero) {
+      target = Duration.zero;
+    } else if (total != null && total > Duration.zero && target > total) {
+      target = total;
+    }
+    await seek(target);
+  }
+
+  void _persistCurrentProgress() {
+    final song = _queue.currentSong;
+    if (song == null || !song.isSpokenWord) return;
+    final pos = _player.position > _lastPosition
+        ? _player.position
+        : _lastPosition;
+    if (pos > Duration.zero) {
+      _onSaveProgress?.call(song, pos, _player.duration ?? song.duration);
+    }
   }
 
   Future<void> skipNext() async {
     if (_isDebounced(250)) return;
+    _persistCurrentProgress();
     // An explicit skip wraps whenever repeat is on; repeat-one applies to
     // tracks running out, not to the user asking for the next one.
     final next = _queue.nextIndex(wrap: _repeatMode() != LoopMode.off);
@@ -1302,6 +1421,7 @@ class PlayerController {
 
   Future<void> skipPrevious() async {
     if (_isDebounced(250)) return;
+    _persistCurrentProgress();
     final previous = _queue.previousIndex(wrap: _repeatMode() != LoopMode.off);
     if (previous == null) {
       await _player.seek(Duration.zero);
@@ -1312,6 +1432,7 @@ class PlayerController {
   }
 
   Future<void> stop() async {
+    _persistCurrentProgress();
     // Cancel any in-flight load so it does not restart playback after stop.
     _cancelToken?.complete(true);
     _cancelToken = null;
@@ -1324,6 +1445,20 @@ class PlayerController {
   void setDiscordRpcEnabled(bool enabled) {
     _discordRpc.setEnabled(enabled);
   }
+}
+
+/// Resolves direct playback URLs (Radio Browser, Podcast RSS, Audiobooks,
+/// local `file://` URIs) without touching InnerTube.
+@visibleForTesting
+ResolvedStream? resolveDirectStream(Song song) {
+  final raw = song.streamUrl?.trim();
+  if (raw == null || raw.isEmpty) return null;
+  final uri = Uri.tryParse(raw);
+  if (uri == null) return null;
+  if (uri.isScheme('http') || uri.isScheme('https') || uri.isScheme('file')) {
+    return ResolvedStream(raw, direct: true);
+  }
+  return null;
 }
 
 /// Chooses the best audio stream out of an InnerTube `streamingData` block.

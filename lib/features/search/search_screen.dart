@@ -24,6 +24,7 @@ import '../../playback/player_provider.dart';
 import '../common/song_options_sheet.dart';
 import '../settings/log_exporter.dart';
 import '../settings/settings_provider.dart';
+import '../sources/audio_sources_strip.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key, this.initialQuery});
@@ -431,11 +432,19 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       80.0,
                     ),
                     sliver: SliverToBoxAdapter(
-                      child: _SearchLanding(
-                        onSelected: (query) {
-                          _controller.text = query;
-                          _search(query);
-                        },
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const AudioSourcesStrip(
+                            padding: EdgeInsets.only(bottom: EuSpace.md),
+                          ),
+                          _SearchLanding(
+                            onSelected: (query) {
+                              _controller.text = query;
+                              _search(query);
+                            },
+                          ),
+                        ],
                       ),
                     ),
                   )

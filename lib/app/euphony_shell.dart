@@ -737,6 +737,48 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                     widget.onSelected(2);
                   },
                 ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Center(
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 240),
+                      curve: Curves.easeInOutCubic,
+                      width: isExpanded ? 204.0 : 32.0,
+                      height: 1.2,
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.12)
+                          : Colors.black.withValues(alpha: 0.08),
+                    ),
+                  ),
+                ),
+                _DesktopSidebarItem(
+                  icon: Icons.radio_rounded,
+                  label: context.l10n.sourceRadioTitle,
+                  isExpanded: isExpanded,
+                  selected: false,
+                  onTap: () => context.push('/radio'),
+                ),
+                _DesktopSidebarItem(
+                  icon: Icons.podcasts_rounded,
+                  label: context.l10n.sourcePodcastsTitle,
+                  isExpanded: isExpanded,
+                  selected: false,
+                  onTap: () => context.push('/podcasts'),
+                ),
+                _DesktopSidebarItem(
+                  icon: Icons.auto_stories_rounded,
+                  label: context.l10n.sourceAudiobooksTitle,
+                  isExpanded: isExpanded,
+                  selected: false,
+                  onTap: () => context.push('/audiobooks'),
+                ),
+                _DesktopSidebarItem(
+                  icon: Icons.audio_file_rounded,
+                  label: context.l10n.sourceLocalTitle,
+                  isExpanded: isExpanded,
+                  selected: false,
+                  onTap: () => context.push('/local'),
+                ),
               ],
             ),
           ),

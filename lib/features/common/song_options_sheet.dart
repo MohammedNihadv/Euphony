@@ -279,73 +279,77 @@ class _SongOptionsSheetBody extends ConsumerWidget {
                   );
                 },
               ),
-              Consumer(
-                builder: (context, ref, _) {
-                  final isDownloaded = ref
-                      .watch(downloadedSongsProvider)
-                      .any((s) => s.id == song.id);
-                  final progressMap = ref.watch(downloadProgressProvider);
-                  final progress = progressMap[song.id];
+              if (!song.isLive && !song.isLocalFile)
+                Consumer(
+                  builder: (context, ref, _) {
+                    final isDownloaded = ref
+                        .watch(downloadedSongsProvider)
+                        .any((s) => s.id == song.id);
+                    final progressMap = ref.watch(downloadProgressProvider);
+                    final progress = progressMap[song.id];
 
-                  return ListTile(
-                    leading: progress != null
-                        ? const SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 3,
-                              color: EuBrutal.accent,
+                    return ListTile(
+                      leading: progress != null
+                          ? const SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 3,
+                                color: EuBrutal.accent,
+                              ),
+                            )
+                          : Icon(
+                              isDownloaded
+                                  ? Icons.check_circle_rounded
+                                  : Icons.download_for_offline_outlined,
+                              color: isDownloaded
+                                  ? Colors.green
+                                  : (isDark ? Colors.white70 : Colors.black54),
                             ),
-                          )
-                        : Icon(
-                            isDownloaded
-                                ? Icons.check_circle_rounded
-                                : Icons.download_for_offline_outlined,
-                            color: isDownloaded
-                                ? Colors.green
-                                : (isDark ? Colors.white70 : Colors.black54),
-                          ),
-                    title: Text(
-                      isDownloaded
-                          ? context.l10n.libraryRemoveDownload
-                          : (progress != null
-                                ? context.l10n.songOptionDownloadingPct(
-                                    (progress * 100).toInt(),
-                                  )
-                                : context.l10n.songOptionDownload),
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: isDark ? Colors.white : Colors.black87,
-                        fontSize: 14,
+                      title: Text(
+                        isDownloaded
+                            ? context.l10n.libraryRemoveDownload
+                            : (progress != null
+                                  ? context.l10n.songOptionDownloadingPct(
+                                      (progress * 100).toInt(),
+                                    )
+                                  : context.l10n.songOptionDownload),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: isDark ? Colors.white : Colors.black87,
+                          fontSize: 14,
+                        ),
                       ),
-                    ),
-                    subtitle: Text(
-                      isDownloaded
-                          ? context.l10n.songOptionRemoveDownloadSub
-                          : context.l10n.songOptionDownloadSub,
-                      style: TextStyle(
-                        color: isDark ? Colors.white60 : Colors.black54,
-                        fontSize: 12,
+                      subtitle: Text(
+                        isDownloaded
+                            ? context.l10n.songOptionRemoveDownloadSub
+                            : context.l10n.songOptionDownloadSub,
+                        style: TextStyle(
+                          color: isDark ? Colors.white60 : Colors.black54,
+                          fontSize: 12,
+                        ),
                       ),
-                    ),
-                    onTap: () {
-                      if (progress != null) return;
-                      if (isDownloaded) {
-                        ref
-                            .read(downloadedSongsProvider.notifier)
-                            .removeDownload(song.id);
-                        Navigator.pop(context);
-                      } else {
-                        ref
-                            .read(downloadedSongsProvider.notifier)
-                            .downloadSong(song);
-                        Navigator.pop(context);
-                      }
-                    },
-                  );
-                },
-              ),
-              if (song.albumId != null &&
+                      onTap: () {
+                        if (progress != null) return;
+                        if (isDownloaded) {
+                          ref
+                              .read(downloadedSongsProvider.notifier)
+                              .removeDownload(song.id);
+                          Navigator.pop(context);
+                        } else {
+                          ref
+                              .read(downloadedSongsProvider.notifier)
+                              .downloadSong(song);
+                          Navigator.pop(context);
+                        }
+                      },
+                    );
+                  },
+                ),
+              if (!song.isLive &&
+                  !song.isSpokenWord &&
+                  !song.isLocalFile &&
+                  song.albumId != null &&
                   song.albumTitle != null &&
                   song.albumTitle!.isNotEmpty)
                 ListTile(

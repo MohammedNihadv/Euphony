@@ -15,6 +15,7 @@ import '../../l10n/l10n.dart';
 import '../../playback/player_provider.dart';
 import '../common/song_options_sheet.dart';
 import '../settings/settings_provider.dart';
+import '../sources/audio_sources_strip.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -189,6 +190,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         ),
                       ),
                     ),
+                  ),
+
+                  const SliverToBoxAdapter(child: AudioSourcesStrip()),
+
+                  const SliverToBoxAdapter(
+                    child: AudioSourcesStrip(),
                   ),
 
                   if (_error != null)
