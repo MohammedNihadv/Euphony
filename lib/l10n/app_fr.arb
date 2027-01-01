@@ -1,0 +1,554 @@
+{
+  "@@locale": "fr",
+  "appTitle": "Euphony",
+  "@appTitle": {
+    "description": "Application name"
+  },
+  "navHome": "Accueil",
+  "navSearch": "Rechercher",
+  "navExplore": "Découvrir",
+  "navLibrary": "Bibliothèque",
+  "navSettings": "Paramètres",
+  "actionCancel": "Annuler",
+  "actionClose": "Fermer",
+  "actionClear": "Effacer",
+  "actionRetry": "Réessayer",
+  "actionTryAgain": "Réessayer",
+  "actionRename": "Renommer",
+  "actionRemove": "Supprimer",
+  "actionRestore": "Restaurer",
+  "actionMore": "Plus",
+  "actionLess": "Afficher moins",
+  "actionShowMore": "Afficher plus",
+  "actionCollapse": "Réduire",
+  "actionCollapseSidebar": "Réduire la barre latérale",
+  "actionExpandSidebar": "Déplier la barre latérale",
+  "actionGoHome": "Aller à l'Accueil",
+  "greetingMorning": "Bonjour",
+  "greetingAfternoon": "Bonjour",
+  "greetingEvening": "Bonsoir",
+  "greetingNight": "Bonsoir",
+  "homeCuratedBanner": "Sélection pour {region} · Nouveautés en direct",
+  "@homeCuratedBanner": {
+    "placeholders": {
+      "region": {
+        "type": "String"
+      }
+    }
+  },
+  "homeLoadingSubtitle": "Réglage des fréquences… Chargement des morceaux",
+  "homeFailedLoad": "Impossible de charger le fil d'actualité de la page d'accueil",
+  "homeFilterAll": "Tout",
+  "homeFilterMusic": "Musique",
+  "homeFilterPlaylists": "Playlists",
+  "homeFilterNewReleases": "Nouveautés",
+  "homeFeaturedChartsTitle": "À la une & Classements",
+  "homeBadgeNew": "NOUVEAU",
+  "homeBadgeLive": "LIVE",
+  "homeBadgeTrending": "TENDANCES",
+  "homeTypeArtist": "Artiste",
+  "homeTypePlaylist": "Playlist",
+  "homeTypeStation": "Station",
+  "homeFeaturedBadgeTopChart": "TOP DES CLASSEMENTS",
+  "homeFeaturedTitleGlobal": "Succès Mondiaux du Billboard",
+  "homeFeaturedDescGlobal": "Les 50 titres les plus écoutés en streaming dans le monde en ce moment",
+  "homeFeaturedHintGlobal": "Appuyez pour explorer les classements",
+  "homeFeaturedBadgeLive": "COMMUNAUTÉ & DIRECT",
+  "homeFeaturedTitleAcoustic": "Acoustique & Version « Unplugged »",
+  "homeFeaturedDescAcoustic": "Acoustique pure en studio, sessions live et voix chaleureuses",
+  "homeFeaturedHintAcoustic": "Appuyez pour écouter en direct",
+  "homeFeaturedBadgeDiscovery": "DÉCOUVERTE",
+  "homeFeaturedTitleIndie": "Révélations de la Scène Indépendante",
+  "homeFeaturedDescIndie": "Nouvelles sorties, perles rares de la scène underground et talents émergents",
+  "homeFeaturedHintIndie": "Appuyez pour découvrir",
+  "homeFeaturedBadgeImmersive": "SON IMMERSIF",
+  "homeFeaturedTitleLoFi": "Midnight 8D Lo-Fi",
+  "homeFeaturedDescLoFi": "Son spatial à 360°, rythmes lo-fi relaxants et ambiance planante",
+  "homeFeaturedHintLoFi": "Appuyez pour vous plonger dans l'univers",
+  "searchHint": "Titres, albums, artistes…",
+  "searchSourceStudioTitle": "Studio Master",
+  "searchSourceStudioSub": "Officiel & Hi-Fi",
+  "searchSourceCommunityTitle": "Live & Acoustique",
+  "searchSourceCommunitySub": "Reprises & Morceaux Rares",
+  "searchRecentTitle": "Recherches récentes",
+  "searchBrowseCategories": "Parcourir les catégories",
+  "searchDidYouMean": "Résultats pour {query}",
+  "@searchDidYouMean": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "searchTopMatch": "MEILLEUR RÉSULTAT",
+  "searchEmptyTitle": "Trouver de la musique",
+  "searchEmptySubtitle": "Recherchez un titre, un album, un artiste ou une playlist.",
+  "searchTypeSong": "Titre",
+  "searchTypeVideo": "Vidéo",
+  "searchTypeAlbum": "Album",
+  "searchTypeArtist": "Artiste",
+  "searchTypePlaylist": "Playlist",
+  "searchTypeStation": "Station",
+  "searchSubscriberCount": "{count} abonnés",
+  "@searchSubscriberCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "searchSongCount": "{count} titres",
+  "@searchSongCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchQuickSettings": "Réglages Rapides",
+  "searchQuickSettingsSub": "Raccourcis de thème & d'interface",
+  "searchAllSettingsTitle": "Tous les paramètres & Moteur audio",
+  "searchAllSettingsSub": "Qualité audio, zone géographique, fondu enchaîné & cache",
+  "libraryTabLiked": "Favoris",
+  "libraryTabDownloads": "Téléchargements",
+  "libraryTabPlaylists": "Playlists",
+  "libraryTabAlbums": "Albums",
+  "libraryTabHistory": "Historique",
+  "libraryLikedTitle": "Morceaux Favoris",
+  "libraryLikedEmptyTitle": "Aucun morceau n'a encore été ajouté à la liste des favoris",
+  "libraryLikedEmptySub": "Les morceaux que vous avez mis dans vos favoris s'afficheront ici",
+  "libraryTrackCount": "{count, plural, =1{1 morceau} other{{count} morceaux}}",
+  "@libraryTrackCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryShufflePlay": "LECTURE ALÉATOIRE",
+  "libraryRenameHeading": "RENOMMER",
+  "libraryCustomPlaylistDefault": "Playlist Personnalisée",
+  "libraryCreatePlaylist": "Créer une Playlist",
+  "libraryCreatePlaylistSub": "Constituez votre collection musicale personnelle",
+  "libraryPlaylistsEmpty": "Aucune playlist n'a encore été enregistrée",
+  "libraryNewPlaylistHeading": "NOUVELLE PLAYLIST",
+  "libraryNewPlaylistSub": "Créez une collection personnalisée en fonction de vos humeurs",
+  "libraryNewPlaylistHint": "ex : Midnight Vibes, Workout Mix",
+  "libraryAlbumsEmpty": "Aucun album enregistré pour l'instant",
+  "libraryHistoryEmpty": "Aucun historique de recherche pour l'instant",
+  "libraryDownloadsEmptyTitle": "Aucun titre téléchargé pour l'instant",
+  "libraryDownloadsEmptySub": "Appuyez sur « Télécharger » sur n'importe quel morceau pour l'écouter 100 % hors ligne !",
+  "libraryDownloadingCount": "TÉLÉCHARGEMENT ({count})",
+  "@libraryDownloadingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryDownloadingSub": "Enregistrez des morceaux pour les écouter immédiatement hors ligne",
+  "librarySavedOfflineCount": "ENREGISTRÉS HORS LIGNE ({count})",
+  "@librarySavedOfflineCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryRemoveDownload": "Supprimer Télécharger",
+  "libraryTimeMinutesAgo": "Il y a {count} minutes",
+  "@libraryTimeMinutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryTimeHoursAgo": "Il y a {count} heures",
+  "@libraryTimeHoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryTimeDaysAgo": "Il y a {count} jours",
+  "@libraryTimeDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "albumBadgeLibrary": "BIB",
+  "albumSaveToLibrary": "Enregistrer dans la bibliothèque",
+  "albumRemoveFromLibrary": "Supprimer de la bibliothèque",
+  "albumSavedToast": "Enregistré dans la bibliothèque",
+  "albumRemovedToast": "Supprimé de la bibliothèque",
+  "albumPlayAll": "Tout Lire",
+  "albumShuffle": "Lecture Aléatoire",
+  "albumTracksHeading": "Titres ({count})",
+  "@albumTracksHeading": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "albumEmptyPlaylist": "Aucun titre dans cette playlist pour l'instant",
+  "albumEmptyAlbum": "Aucun titre trouvé pour cet album",
+  "albumEmptyPlaylistHint": "Appuyez sur « Ajouter à la Playlist » sur n'importe quel morceau pour ajouter des titres ici.",
+  "albumEmptyAlbumHint": "Vérifiez votre connexion Internet ou essayez de rechercher cet album.",
+  "albumStatusPlaying": "EN LECTURE",
+  "albumStatusPaused": "EN PAUSE",
+  "albumRemoveFromPlaylist": "Supprimer de la playlist",
+  "artistFailedLoad": "Impossible de charger l'artiste",
+  "artistNotFound": "Artiste introuvable",
+  "artistDiscographyEmpty": "Aucune {section} disponible",
+  "@artistDiscographyEmpty": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      }
+    }
+  },
+  "songUnknownArtist": "Artiste Inconnu",
+  "songOptionAddToPlaylist": "Ajouter à la Playlist",
+  "songOptionPlayNext": "À Suivre",
+  "songOptionAddedPlayNext": "Ajouté à la liste des prochains titres à écouter",
+  "songOptionAddToQueue": "Ajouter à la File d'attente",
+  "songOptionAddedQueue": "Ajouté à la File d'attente",
+  "songOptionAddFavorites": "Ajouter aux Favoris",
+  "songOptionRemoveFavorites": "Supprimer des Favoris",
+  "songOptionDownload": "Télécharger le Morceau",
+  "songOptionDownloadingPct": "Téléchargement en cours : {percent} %...",
+  "@songOptionDownloadingPct": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "songOptionDownloadSub": "Enregistrez le morceau pour l'écouter hors ligne",
+  "songOptionRemoveDownloadSub": "Supprimez du stockage hors ligne",
+  "songOptionGoToAlbum": "Accéder à l'album « {album} »",
+  "@songOptionGoToAlbum": {
+    "placeholders": {
+      "album": {
+        "type": "String"
+      }
+    }
+  },
+  "songOptionGoToArtist": "Aller à {artist}",
+  "@songOptionGoToArtist": {
+    "placeholders": {
+      "artist": {
+        "type": "String"
+      }
+    }
+  },
+  "songOptionSearchArtist": "Rechercher « {artist} »",
+  "@songOptionSearchArtist": {
+    "placeholders": {
+      "artist": {
+        "type": "String"
+      }
+    }
+  },
+  "songAddToPlaylistHeading": "AJOUTER À LA PLAYLIST",
+  "songCreateNewPlaylist": "Créer une Nouvelle Playlist",
+  "songNoPlaylists": "Aucune playlist n'a encore été créée",
+  "songAddedToPlaylistToast": "Ajout de « {song} » à {playlist}",
+  "@songAddedToPlaylistToast": {
+    "placeholders": {
+      "song": {
+        "type": "String"
+      },
+      "playlist": {
+        "type": "String"
+      }
+    }
+  },
+  "songPlaylistTitleLabel": "Titre de la Playlist",
+  "songCreatedAndAddedToast": "Création de « {playlist} » et ajout de « {song} »",
+  "@songCreatedAndAddedToast": {
+    "placeholders": {
+      "playlist": {
+        "type": "String"
+      },
+      "song": {
+        "type": "String"
+      }
+    }
+  },
+  "songCreateAndAddBtn": "Créer & Ajouter",
+  "playerNowPlaying": "En cours de lecture",
+  "playerNothingPlaying": "Aucun contenu en cours de lecture",
+  "playerReadyToPlay": "Prêt à Lire",
+  "playerSelectPrompt": "Choisissez un titre ou un album",
+  "playerNoTrackPlaying": "Aucun morceau en cours de lecture",
+  "playerPlay": "Lecture",
+  "playerPause": "Pause",
+  "playerPrevious": "Précédent",
+  "playerNext": "Suivant",
+  "playerLike": "J'aime",
+  "playerUnlike": "Je n'aime plus",
+  "playerMute": "Désactiver le son",
+  "playerUnmute": "Réactiver le son",
+  "playerStop": "Arrêter",
+  "playerStopAndClose": "Arrêter & Fermer",
+  "playerShuffleOn": "Lecture Aléatoire Activée",
+  "playerShuffleOff": "Lecture Aléatoire Désactivée",
+  "playerRepeatOff": "Répétition désactivée",
+  "playerRepeatQueue": "Répéter la file d'attente",
+  "playerRepeatTrack": "Répéter le morceau",
+  "playerLyrics": "Paroles",
+  "playerQueue": "File d'attente",
+  "playerSleepTimer": "Minuterie de Veille",
+  "playerSleepTimerHeading": "MINUTERIE DE VEILLE",
+  "playerPlaybackSpeed": "Vitesse de Lecture",
+  "playerPlaybackSpeedHeading": "VITESSE DE LECTURE",
+  "playerScrollToLyrics": "Faites défiler vers les Paroles et les Informations",
+  "playerLyricsAndDetails": "Paroles & Informations",
+  "playerLiveLyrics": "Paroles en Direct",
+  "playerCopyLyrics": "Copier les paroles",
+  "playerLyricsCopied": "Paroles copiées dans le presse-papiers",
+  "playerFullSheet": "Plein Écran",
+  "playerLyricsUnavailable": "Paroles Indisponibles",
+  "playerLyricsNotAvailableTrack": "Les paroles de ce morceau ne sont pas disponibles",
+  "playerLyricsFailedLoad": "Impossible de charger les paroles",
+  "playerLyricsSearching": "Recherche de paroles synchronisées...",
+  "playerLyricsNoSyncedFound": "Aucune parole synchronisée n'a été trouvée dans la base de données pour\n« {title} »",
+  "@playerLyricsNoSyncedFound": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "playerLyricsSearchOnline": "Rechercher en Ligne",
+  "playerLyricsSyncedBadge": "SYNCHRONISÉES",
+  "playerLyricsOriginalScript": "Scénario Original",
+  "playerLyricsPhonetic": "Transcription Phonétique (Romaji)",
+  "playerLyricsKaraokeView": "Vue « Karaoké »",
+  "playerLyricsPlainText": "Texte brut complet",
+  "playerLyricsSyncWithPlayback": "Synchronisation avec la lecture",
+  "playerLyricsLineSynced": "Synchronisé par ligne",
+  "playerLyricsUnsynced": "Non synchronisé",
+  "playerLyricsProvider": "Fournies par LRCLIB",
+  "playerSeekingTo": "Positionnement sur {time}",
+  "@playerSeekingTo": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerArtistHeading": "ARTISTE",
+  "playerArtistProfile": "Profil",
+  "playerTrackDetailsHeading": "Détails et Statistiques du Morceau",
+  "playerViewsCount": "{count} vues",
+  "@playerViewsCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "playerLikesCount": "{count} mentions « J'aime »",
+  "@playerLikesCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "playerLoadingDescription": "Chargement de la description du morceau...",
+  "playerAlbumLine": "Album : {album}",
+  "@playerAlbumLine": {
+    "placeholders": {
+      "album": {
+        "type": "String"
+      }
+    }
+  },
+  "playerNoExtraDescription": "Aucune description supplémentaire pour ce morceau.",
+  "playerQueueUpNext": "À suivre dans la file",
+  "playerQueueClear": "Vider la file d'attente",
+  "playerQueueEmpty": "La file d'attente est vide",
+  "playerLiveIsland": "BULLE EN DIRECT",
+  "playerIslandPaused": "BULLE · EN PAUSE",
+  "playerRestoreWindow": "Restaurer la fenêtre",
+  "playerCloseMiniPlayer": "Fermer le mini-lecteur",
+  "settingsHeroSubtitle": "Paramètres & Moteur",
+  "settingsSectionAppearance": "Apparence & Interface",
+  "settingsThemeModeHeading": "MODE DE THÈME",
+  "settingsThemeSystem": "Système",
+  "settingsThemeLight": "Clair",
+  "settingsThemeDark": "Sombre",
+  "settingsAppLanguage": "Langue de l'application",
+  "settingsLanguageSystem": "Paramètres par défaut du système",
+  "settingsLanguageSelectHeading": "CHOISIR LA LANGUE DE L'APPLICATION",
+  "settingsLanguageUpdated": "Langue de l'application mise à jour en {language}",
+  "@settingsLanguageUpdated": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDynamicIsland": "Dynamic Island",
+  "settingsDynamicIslandSub": "La capsule intégrée à l'application remplace le mini-lecteur",
+  "settingsAmoled": "AMOLED Noir Pur",
+  "settingsAmoledSub": "Un véritable fond noir pour les écrans OLED",
+  "settingsSectionPlayback": "Moteur de lecture & Audio",
+  "settingsDataSaver": "Mode Économie de données",
+  "settingsDataSaverSub": "Optimise le son pour les réseaux mobiles 2G/3G",
+  "settingsAudioQualityHeading": "QUALITÉ DU FLUX AUDIO",
+  "settingsQualityHigh": "Élevée",
+  "settingsQualityHighSub": "AAC 256 kbit/s",
+  "settingsQualityStandard": "Standard",
+  "settingsQualityStandardSub": "AAC 128 kbit/s",
+  "settingsQualityLow": "Économiseur de données",
+  "settingsQualityLowSub": "Opus 64 kbit/s",
+  "settingsContentRegion": "Région du Contenu",
+  "settingsContentRegionSub": "Flux d'actualités sélectionnées pour {region}",
+  "@settingsContentRegionSub": {
+    "placeholders": {
+      "region": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSelectRegionHeading": "SÉLECTIONNER LA RÉGION DU CONTENU",
+  "settingsRegionUpdated": "Région du contenu mise à jour : {region}",
+  "@settingsRegionUpdated": {
+    "placeholders": {
+      "region": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAutoplay": "Lecture Automatique",
+  "settingsAutoplaySub": "Continuez la lecture de morceaux similaires à la fin de la file d'attente",
+  "settingsSkipSilence": "Ignorer les silences",
+  "settingsSkipSilenceSub": "Coupez automatiquement les blancs au début et à la fin des morceaux",
+  "settingsCrossfade": "Fondu Enchaîné",
+  "settingsCrossfadeHeading": "FONDU ENCHAÎNÉ",
+  "settingsCrossfadeOff": "Désactivé — coupure immédiate entre les morceaux",
+  "settingsCrossfadeOnSub": "{seconds}s de fondu audio continu",
+  "@settingsCrossfadeOnSub": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsCrossfadeOffLabel": "Désactivé",
+  "settingsDspPreset": "Préréglage DSP Audio",
+  "settingsDspPresetHeading": "PRÉRÉGLAGE DSP AUDIO",
+  "settingsDspPresetSub": "Vitesse : {speed}× · Tonalité : {pitch}×",
+  "@settingsDspPresetSub": {
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      },
+      "pitch": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSleepFade": "Endormissement en douceur avec atténuation progressive",
+  "settingsSleepFadeSub": "Le volume diminue progressivement au cours des 30 dernières secondes avant la mise en pause",
+  "settingsSectionStorage": "Stockage & Diagnostics",
+  "settingsClearCache": "Vider le cache",
+  "settingsClearCacheSub": "Libère la mémoire temporaire et le cache multimédia sans perdre la bibliothèque",
+  "settingsClearBtn": "EFFACER",
+  "settingsCacheClearedToast": "La mémoire temporaire et le cache multimédia ont été effacés.",
+  "settingsExportBackup": "Exporter la sauvegarde",
+  "settingsImportBackup": "Importer une sauvegarde",
+  "settingsBackupSavedToast": "Sauvegarde enregistrée avec succès !",
+  "settingsBackupCancelledToast": "Sauvegarde annulée.",
+  "settingsRestoreBackup": "Restaurer une sauvegarde",
+  "settingsRestoreBackupSub": "Restaurez votre bibliothèque et votre historique en toute simplicité",
+  "settingsNoAutoBackups": "Aucune sauvegarde n'a été détectée automatiquement",
+  "settingsNoAutoBackupsSub": "Dossiers Documents et Téléchargements vérifiés. Vous pouvez parcourir manuellement un fichier de sauvegarde ci-dessous.",
+  "settingsBrowseBackupFile": "Parcourir un autre fichier de sauvegarde…",
+  "settingsExportLogs": "Exporter les journaux de diagnostic",
+  "settingsExportLogsSub": "Enregistrez une archive de journaux d'erreur pour signaler des problèmes",
+  "settingsLogsExportedToast": "Journaux exportés ! Prêts à être partagés.",
+  "settingsLogsCancelledToast": "Exportation des journaux annulée.",
+  "settingsUpdatesTitle": "Mise à Jour",
+  "settingsUpdatesAvailableTitle": "Une nouvelle version est prête à être installée",
+  "settingsUpdatesUpToDateSub": "Correctifs système & moteur de lecture à jour",
+  "settingsUpdatesVerified": "Dernière version vérifiée",
+  "settingsUpdatesChecking": "Vérification en cours...",
+  "settingsUpdatesBtnUpdate": "METTRE À JOUR",
+  "settingsUpdatesBtnCheck": "VÉRIFIER",
+  "settingsLatestVersionToast": "Vous utilisez la dernière version (v{version}).",
+  "@settingsLatestVersionToast": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAboutDesc": "La musique mérite mieux que des interruptions.\n\nEuphony est un client de streaming musical open source et sans publicité, développé avec Flutter.",
+  "settingsSupportHeading": "SOUTENIR EUPHONY",
+  "settingsFreeBannerTitle": "Garder la musique libre et indépendante",
+  "settingsFreeBannerDesc": "Euphony ne comporte aucune publicité, aucun traceur et aucun abonnement. Votre contribution aide à financer le développement et les serveurs.",
+  "updateBannerTag": "NOUVELLE MISE À JOUR PRÊTE",
+  "updateLater": "Plus tard",
+  "updateGetUpdate": "Obtenir la mise à jour",
+  "updateDownloadBrowser": "Télécharger dans le navigateur",
+  "updateDownloading": "Téléchargement en cours...",
+  "updateAllIntact": "Toutes les playlists, les favoris, les téléchargements et les paramètres sont conservés.",
+  "errorReloadScreen": "Écran de rechargement",
+  "errorCopyCode": "Copier le code d'erreur",
+  "errorReportCopied": "Rapport copié",
+  "errorCopiedToast": "Le rapport d'erreur ({code}) a été copié dans le presse-papiers !",
+  "@errorCopiedToast": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceRadioTitle": "Radio",
+  "sourceRadioSearchHint": "Rechercher des stations de radio en direct ou des genres musicaux...",
+  "sourceFilterTopStations": "Les Mieux Notées",
+  "sourceFilterSaved": "Enregistrées",
+  "sourceRadioLoadError": "Impossible de joindre les serveurs de Radio Browser",
+  "sourceRadioNoSaved": "Ajoutez des stations en favoris pour les retrouver ici",
+  "sourcePodcastsTitle": "Podcasts",
+  "sourcePodcastsSearchHint": "Rechercher des podcasts ou coller l'URL d'un flux RSS…",
+  "sourcePodcastsAddRss": "Ajouter un flux RSS",
+  "sourcePodcastsSubscribe": "S'abonner",
+  "sourcePodcastsSubscribed": "ABONNÉ",
+  "sourcePodcastsSubscribedBtn": "Abonné",
+  "sourcePodcastsDiscover": "DÉCOUVRIR DES PODCASTS",
+  "sourcePodcastsFeedError": "Impossible d'analyser le flux RSS du podcast",
+  "sourceAudiobooksTitle": "Livres Audio",
+  "sourceAudiobooksSearchHint": "Rechercher des livres audio LibriVox par titre ou auteur…",
+  "sourceAudiobooksImportLocal": "Importer un livre audio local",
+  "sourceAudiobooksContinue": "REPRENDRE L'ÉCOUTE",
+  "sourceAudiobooksMyBooks": "LIVRES AUDIO ENREGISTRÉS & LOCAUX",
+  "sourceAudiobooksPublicDomain": "LIVRES AUDIO DU DOMAINE PUBLIC",
+  "sourceLocalTitle": "Fichiers Locaux",
+  "sourceLocalPickFiles": "Ajouter des fichiers audio",
+  "sourceLocalScanFolder": "Analyser un dossier",
+  "sourceLocalFilterHint": "Filtrer les morceaux audio locaux…",
+  "sourceLocalEmptyTitle": "Aucun fichier audio local pour le moment",
+  "sourceLocalEmptySub": "Sélectionnez des fichiers MP3, FLAC, M4A, M4B, OGG ou WAV sur votre appareil pour les écouter hors ligne.",
+  "sourceLocalAddedCount": "{count} morceau(x) audio local(aux) ajouté(s)",
+  "@sourceLocalAddedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actionPlayAll": "Tout Lire",
+  "actionShuffle": "Lecture Aléatoire",
+  "searchNoResults": "Aucun résultat trouvé"
+}
